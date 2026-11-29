@@ -1,6 +1,8 @@
 /* B.U.T. TOKYO 2026 — 학생용 모바일 웹앱 */
 (function () {
   'use strict';
+  var $logo = document.getElementById('brandLogo');
+  if ($logo) $logo.src = BUT_Assets.logo;
   var PROG = BUT_Program.program;
   var R = PROG.rules;
   var api = BUT_API.call, esc = BUT_API.esc, store = BUT_API.store, toast = BUT_API.toast;

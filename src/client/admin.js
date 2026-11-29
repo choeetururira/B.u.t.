@@ -1,6 +1,8 @@
 /* B.U.T. TOKYO 2026 — 교사용 관리자 페이지 */
 (function () {
   'use strict';
+  var $logo = document.getElementById('brandLogo');
+  if ($logo) $logo.src = BUT_Assets.logo;
   var PROG = BUT_Program.program;
   var L = BUT_Layout, RH = BUT_RenderHTML, RP = BUT_RenderPPTX;
   var esc = BUT_API.esc, toast = BUT_API.toast, store = BUT_API.store, pad2 = BUT_Program.pad2;
