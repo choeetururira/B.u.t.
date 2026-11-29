@@ -5,6 +5,7 @@
 var BUT_RenderHTML = (function () {
   var P = typeof BUT_Program !== 'undefined' ? BUT_Program : require('./program.js');
   var QR = typeof qrcode !== 'undefined' ? qrcode : (typeof require !== 'undefined' ? require('qrcode-generator') : null);
+  var A = typeof BUT_Assets !== 'undefined' ? BUT_Assets : (typeof require !== 'undefined' ? require('./assets.js') : {});
   var F = P.program.design.fonts;
   var FONT = {
     title: "'" + F.title + "', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
@@ -52,6 +53,10 @@ var BUT_RenderHTML = (function () {
           '"><span>' + esc(e.text) + '</span></div>';
       }
       case 'img': {
+        if (e.contain) {
+          var asrc = A[String(e.src).replace('asset:', '')];
+          return '<div class="e" style="' + box(e) + '">' + (asrc ? '<img src="' + asrc + '" alt="" style="object-fit:contain">' : '') + '</div>';
+        }
         var src = resolve ? resolve(e.src) : null;
         return '<div class="e" style="' + box(e) + 'border-radius:' + n(e.r) + 'mm;overflow:hidden;background:' + P.program.design.paperDeep + ';">' +
           (src ? '<img src="' + esc(src) + '" alt="">' : '') + '</div>';

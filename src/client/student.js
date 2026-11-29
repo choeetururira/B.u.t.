@@ -480,7 +480,7 @@
   function renderDone() {
     var r = S.lastReceipt;
     var next = PROG.days.filter(function (x) { return x.day > r.day && !stateOf(x.day).submitted && stateOf(x.day).state === 'open'; })[0];
-    return '<section class="card done" id="doneCard"><div class="stamp">벗</div>' +
+    return '<section class="card done" id="doneCard"><img class="brand-logo" src="' + BUT_Assets.logo + '" alt="">' +
       '<h2>' + (r.status === 'updated' ? '수정 제출 완료!' : '제출 완료!') + '</h2>' +
       '<p class="muted" style="margin:6px 0 0">“' + esc(r.oneLine) + '”</p>' +
       '<div class="receipt"><div><span>날짜</span><b>DAY ' + BUT_Program.pad2(r.day) + '</b></div>' +

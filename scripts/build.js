@@ -9,7 +9,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
-const SHARED = ['src/shared/program.js', 'src/shared/layout.js', 'src/shared/render-html.js', 'src/shared/render-pptx.js'];
+const SHARED = ['src/shared/program.js', 'src/shared/assets.js', 'src/shared/layout.js', 'src/shared/render-html.js', 'src/shared/render-pptx.js'];
 const VERSIONS = { pptxgenjs: '4.0.1', qrcode: '1.5.0' };
 
 function scriptTag(code) {
@@ -26,7 +26,8 @@ function buildPage(name, target) {
     '<link rel="stylesheet" href="fonts/gowun-dodum/index.css"><link rel="stylesheet" href="fonts/gowun-batang/400.css"><link rel="stylesheet" href="fonts/gowun-batang/700.css">';
   const head = target === 'gas' ? fontsGoogle : fontsLocal;
 
-  const libs = [];
+  const logo = 'data:image/png;base64,' + fs.readFileSync(path.join(ROOT, 'assets/logo-600q.png')).toString('base64');
+  const libs = [scriptTag('var BUT_ASSETS_INLINE = ' + JSON.stringify({ logo, logoW: 600, logoH: 596 }) + ';')];
   if (name === 'admin') {
     // QR 생성기는 작아서 인라인, PptxGenJS는 CDN(Apps Script) 또는 로컬 vendor
     libs.push(scriptTag(read('node_modules/qrcode-generator/dist/qrcode.js')));
@@ -38,12 +39,14 @@ function buildPage(name, target) {
     SHARED.forEach((f) => libs.push(scriptTag(read(f))));
   } else {
     libs.push(scriptTag(read('src/shared/program.js')));
+    libs.push(scriptTag(read('src/shared/assets.js')));
   }
   libs.push(scriptTag(read('src/client/api.js')));
 
   // 함수형 치환: 코드 속 '$&', "$'" 같은 문자열이 치환 패턴으로 해석되지 않도록
   const put = (src, marker, value) => src.replace(marker, () => value);
   let out = html;
+  out = out.split('__BUT_LOGO__').join(logo);
   out = put(out, '<!--HEAD-->', head);
   out = put(out, '<!--THEME-->', read('src/client/theme.css'));
   out = put(out, '<!--LIBS-->', libs.join('\n'));

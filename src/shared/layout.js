@@ -146,6 +146,12 @@ var BUT_Layout = (function () {
     this.els.push({ t: 'img', x: x * s, y: y * s, w: w * s, h: h * s, src: photo.id, iw: photo.w || 4, ih: photo.h || 3, r: (o.r || 0) * s });
     return this;
   };
+  // 국제교류활동 마크 (지름 d mm, 정사각형 영역)
+  Page.prototype.logo = function (x, y, d) {
+    var s = this.s;
+    this.els.push({ t: 'img', x: x * s, y: y * s, w: d * s, h: d * s, src: 'asset:logo', iw: 600, ih: 596, r: 0, contain: true });
+    return this;
+  };
   Page.prototype.placeholder = function (x, y, w, h, o) {
     o = o || {};
     this.rect(x, y, w, h, { fill: D.paperDeep, r: o.r || 0 });
@@ -310,8 +316,8 @@ var BUT_Layout = (function () {
     var hero = dayHero(ds, day);
     pg.img(hx, hy, hw, hh, hero && hero.photo, { r: 6, label: 'DAY ' + P.pad2(day) });
     washi(pg, hx + hw / 2 - 34, hy - 7, 68, 14, d.color, -4);
-    stamp(pg, hx + hw - 36, hy + hh - 36, 50, '벗', D.accent, -8);
-    if (hero) pg.text(hx, hy + hh + 3, hw - 40, 7, (hero.photo.caption ? hero.photo.caption + '  ·  ' : '') + 'photo by ' + hero.entry.displayName, { pt: 14, color: D.inkSoft, align: 'right' });
+    pg.logo(hx + hw - 52, hy + hh - 48, 68);
+    if (hero) pg.text(hx, hy + hh + 3, hw - 64, 7, (hero.photo.caption ? hero.photo.caption + '  ·  ' : '') + 'photo by ' + hero.entry.displayName, { pt: 14, color: D.inkSoft, align: 'right' });
 
     // 학생 기록 그리드
     var entries = byDay(ds, day);
@@ -413,7 +419,7 @@ var BUT_Layout = (function () {
     topBar(pg, W, m, 12, 10, 'PERSONAL GROWTH RECORD');
     pg.text(m, 24, 130, 15, st.displayName, { pt: 32, bold: true, color: D.ink, maxLines: 1 });
     pg.text(m, 39, 150, 6, program.title + '  ·  ' + program.period, { pt: 9.5, color: D.inkSoft });
-    stamp(pg, W - m - 25, 21, 25, '벗', D.accent, -8);
+    pg.logo(W - m - 27, 21, 27);
 
     pg.text(m, 49, 100, 5, '나의 4일, 한 줄 기록', { pt: 9, bold: true, color: D.accent, ls: 1 });
     var bw = (W - m * 2 - 3 * 3) / 4;
@@ -494,7 +500,7 @@ var BUT_Layout = (function () {
     var sw2 = (W - m * 2 - 6) / 3;
     [1, 2, 3].forEach(function (i, k) { pg.img(m + k * (sw2 + 3), 149, sw2, 26, heroes[i] && heroes[i].photo, { r: 2 }); });
     washi(pg, m + 8, 67, 30, 6, D.accent, -5);
-    stamp(pg, W - m - 26, 58, 24, '벗', D.accent, -8);
+    pg.logo(W - m - 34, 52, 34);
     pg.text(m, 182, W - m * 2, 5, program.period, { pt: 8, color: D.ink, bold: true });
     pg.text(m, 188, W - m * 2, 5, program.schoolName + '  ·  참가 학생 ' + ds.students.length + '명', { pt: 7.5, color: D.inkSoft });
 
@@ -648,7 +654,7 @@ var BUT_Layout = (function () {
     var names = ds.students.map(function (st) { return st.displayName; });
     var nc = 3, nw = (W - m * 2) / nc;
     names.forEach(function (nm, i) { pg.text(m + (i % nc) * nw, 93 + Math.floor(i / nc) * 6, nw - 2, 5, nm, { pt: 7.5, color: D.ink, maxLines: 1, min: 6 }); });
-    stamp(pg, W - m - 28, H - 52, 26, '벗', D.accent, -8);
+    pg.logo(W - m - 34, H - 72, 34);
     pg.text(m, H - 30, W - m * 2, 5, program.schoolName + '  ·  ' + program.subtitle, { pt: 7, color: D.inkSoft });
     pageNo(pg, n++);
 
@@ -740,7 +746,7 @@ var BUT_Layout = (function () {
   }
   function photoIdsOf(doc) {
     var ids = {};
-    doc.pages.forEach(function (p) { p.els.forEach(function (e) { if (e.t === 'img') ids[e.src] = 1; }); });
+    doc.pages.forEach(function (p) { p.els.forEach(function (e) { if (e.t === 'img' && String(e.src).indexOf('asset:') !== 0) ids[e.src] = 1; }); });
     return Object.keys(ids);
   }
 

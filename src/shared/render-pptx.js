@@ -6,6 +6,7 @@
 var BUT_RenderPPTX = (function () {
   var P = typeof BUT_Program !== 'undefined' ? BUT_Program : require('./program.js');
   var QR = typeof qrcode !== 'undefined' ? qrcode : (typeof require !== 'undefined' ? require('qrcode-generator') : null);
+  var A = typeof BUT_Assets !== 'undefined' ? BUT_Assets : (typeof require !== 'undefined' ? require('./assets.js') : {});
   var F = P.program.design.fonts;
   var IN = 1 / 25.4;
   function c(hex) { return String(hex || '#000000').replace('#', '').toUpperCase(); }
@@ -76,6 +77,11 @@ var BUT_RenderPPTX = (function () {
             break;
           }
           case 'img': {
+            if (e.contain) {
+              var asrc = A[String(e.src).replace('asset:', '')];
+              if (asrc) slide.addImage({ data: asrc.replace(/^data:/, ''), x: i(e.x), y: i(e.y), w: i(e.w), h: i((e.w * e.ih) / e.iw) });
+              break;
+            }
             var src = resolve ? resolve(e.src) : null;
             if (!src) {
               slide.addShape(pptx.ShapeType.rect, { x: i(e.x), y: i(e.y), w: i(e.w), h: i(e.h), fill: { color: c(P.program.design.paperDeep) }, line: { type: 'none' } });
