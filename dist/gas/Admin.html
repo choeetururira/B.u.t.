@@ -2580,7 +2580,7 @@ var qrcode = function() {
 var BUT_Program = (function () {
   var program = {
     code: 'BUT-TOKYO-2026',
-    brand: 'B.U.T. TOKYO 2026',
+    brand: 'SONGHO B.U.T. TOKYO 2026', // 학생 화면 맨 위 · 포스터 · 카드에 쓰이는 이름 (관리자 [문구 편집 → 공통]에서도 수정)
     brandFull: 'Beyond Universal Togetherness',
     title: '벗과 함께 도쿄를 기록하다',
     subtitle: '2026학년도 한일 고등학생 국제교류 국외현장체험학습',
@@ -2772,7 +2772,7 @@ var BUT_Program = (function () {
   // ------------------------------------------------------------ 관리자 페이지에서 고치는 문구 (휴대폰에서도 수정 → 즉시 반영)
   // 서버 Settings 시트의 'program' 값에 바뀐 항목만 저장하고, 화면·결과물은 기본값 위에 덮어써서 사용합니다.
   var EDITABLE_DAY = { theme: 40, themeSub: 40, places: 20, missions: 80, question: 200, sampleOneLine: 30 };
-  var EDITABLE_TOP = { schoolName: 40, title: 40, subtitle: 80 };
+  var EDITABLE_TOP = { brand: 30, schoolName: 40, title: 40, subtitle: 80 };
   var DEFAULTS = JSON.parse(JSON.stringify({
     days: program.days.map(function (d) {
       var o = { day: d.day };
@@ -4444,6 +4444,7 @@ var BUT_API = (function () {
         var f = '';
         if (!day) {
           var t = def.top;
+          f += field('t_brand', '맨 위 이름 (학생 화면·포스터·카드)', PROG.brand, t.brand, 30);
           f += field('t_schoolName', '학교명', PROG.schoolName, t.schoolName, 40);
           f += field('t_title', '프로젝트 제목', PROG.title, t.title, 40);
           f += field('t_subtitle', '부제', PROG.subtitle, t.subtitle, 80);
@@ -4475,7 +4476,7 @@ var BUT_API = (function () {
           var next = JSON.parse(JSON.stringify(ov));
           next.days = next.days || {};
           if (!day) {
-            ['schoolName', 'title', 'subtitle'].forEach(function (k) { next[k] = v('t_' + k); });
+            ['brand', 'schoolName', 'title', 'subtitle'].forEach(function (k) { next[k] = v('t_' + k); });
           } else {
             var m1 = v('d_m1'), m2 = v('d_m2');
             if (!m1 || !m2) { toast('미션 ①과 ②를 모두 적어 주세요. (처음 문구로 돌리려면 [처음 문구로])'); return; }
@@ -4491,7 +4492,7 @@ var BUT_API = (function () {
           if (!confirm('이 화면의 문구를 처음 문구로 되돌릴까요?')) return;
           var next = JSON.parse(JSON.stringify(ov));
           next.days = next.days || {};
-          if (!day) { delete next.schoolName; delete next.title; delete next.subtitle; } else delete next.days[day];
+          if (!day) { delete next.brand; delete next.schoolName; delete next.title; delete next.subtitle; } else delete next.days[day];
           save(next);
         });
       }

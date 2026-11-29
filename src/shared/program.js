@@ -6,7 +6,7 @@
 var BUT_Program = (function () {
   var program = {
     code: 'BUT-TOKYO-2026',
-    brand: 'B.U.T. TOKYO 2026',
+    brand: 'SONGHO B.U.T. TOKYO 2026', // 학생 화면 맨 위 · 포스터 · 카드에 쓰이는 이름 (관리자 [문구 편집 → 공통]에서도 수정)
     brandFull: 'Beyond Universal Togetherness',
     title: '벗과 함께 도쿄를 기록하다',
     subtitle: '2026학년도 한일 고등학생 국제교류 국외현장체험학습',
@@ -198,7 +198,7 @@ var BUT_Program = (function () {
   // ------------------------------------------------------------ 관리자 페이지에서 고치는 문구 (휴대폰에서도 수정 → 즉시 반영)
   // 서버 Settings 시트의 'program' 값에 바뀐 항목만 저장하고, 화면·결과물은 기본값 위에 덮어써서 사용합니다.
   var EDITABLE_DAY = { theme: 40, themeSub: 40, places: 20, missions: 80, question: 200, sampleOneLine: 30 };
-  var EDITABLE_TOP = { schoolName: 40, title: 40, subtitle: 80 };
+  var EDITABLE_TOP = { brand: 30, schoolName: 40, title: 40, subtitle: 80 };
   var DEFAULTS = JSON.parse(JSON.stringify({
     days: program.days.map(function (d) {
       var o = { day: d.day };

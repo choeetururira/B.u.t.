@@ -550,6 +550,7 @@
         var f = '';
         if (!day) {
           var t = def.top;
+          f += field('t_brand', '맨 위 이름 (학생 화면·포스터·카드)', PROG.brand, t.brand, 30);
           f += field('t_schoolName', '학교명', PROG.schoolName, t.schoolName, 40);
           f += field('t_title', '프로젝트 제목', PROG.title, t.title, 40);
           f += field('t_subtitle', '부제', PROG.subtitle, t.subtitle, 80);
@@ -581,7 +582,7 @@
           var next = JSON.parse(JSON.stringify(ov));
           next.days = next.days || {};
           if (!day) {
-            ['schoolName', 'title', 'subtitle'].forEach(function (k) { next[k] = v('t_' + k); });
+            ['brand', 'schoolName', 'title', 'subtitle'].forEach(function (k) { next[k] = v('t_' + k); });
           } else {
             var m1 = v('d_m1'), m2 = v('d_m2');
             if (!m1 || !m2) { toast('미션 ①과 ②를 모두 적어 주세요. (처음 문구로 돌리려면 [처음 문구로])'); return; }
@@ -597,7 +598,7 @@
           if (!confirm('이 화면의 문구를 처음 문구로 되돌릴까요?')) return;
           var next = JSON.parse(JSON.stringify(ov));
           next.days = next.days || {};
-          if (!day) { delete next.schoolName; delete next.title; delete next.subtitle; } else delete next.days[day];
+          if (!day) { delete next.brand; delete next.schoolName; delete next.title; delete next.subtitle; } else delete next.days[day];
           save(next);
         });
       }

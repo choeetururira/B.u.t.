@@ -28,6 +28,8 @@
     if (sig === programSig) return false;
     programSig = sig;
     BUT_Program.applyOverrides(ov);
+    var bn = document.getElementById('brandName');
+    if (bn) bn.textContent = PROG.brand;
     var h1 = document.querySelector('.hero h1');
     if (h1 && PROG.title !== BUT_Program.defaults().top.title) h1.textContent = PROG.title;
     return true;
