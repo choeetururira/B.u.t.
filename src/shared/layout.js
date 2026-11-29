@@ -515,7 +515,7 @@ var BUT_Layout = (function () {
       { pt: 9, min: 7.5, font: 'body', color: D.ink, lh: 1.7 });
     var rows = [
       ['기간', program.period], ['장소', '일본 도쿄 (도쿄타워 · 시부야 · 디즈니랜드 · 자매학교 · 도쿄대학 · 아사쿠사)'],
-      ['참가', '고등학생 ' + ds.students.length + '명'], ['자매학교', '도쿄도립 남평고등학교'], ['숙소', program.hotel]
+      ['참가', '고등학생 ' + ds.students.length + '명'], ['자매학교', P.getDay(3).places[0]], ['숙소', program.hotel]
     ];
     rows.forEach(function (r, i) {
       var y = 90 + i * 11;
