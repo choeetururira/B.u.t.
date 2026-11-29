@@ -745,6 +745,7 @@ var BUT_Layout = (function () {
   }
 
   return {
+    applyProgram: function (ov) { return P.applyOverrides(ov); },
     SIZES: SIZES, OUTPUTS: OUTPUTS, build: build, photoIdsOf: photoIdsOf,
     dayPoster: dayPoster, topicPoster: topicPoster, growthRecord: growthRecord, pamphlet: pamphlet,
     recordCards: recordCards, accessGuide: accessGuide,

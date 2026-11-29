@@ -19,6 +19,31 @@
   };
 
   function dayInfo(n) { return BUT_Program.getDay(n); }
+
+  // 선생님이 관리자 페이지에서 고친 미션·주제 문구 적용
+  var programSig = '';
+  function applyProgram(ov) {
+    if (!ov) return false;
+    var sig = JSON.stringify(ov);
+    if (sig === programSig) return false;
+    programSig = sig;
+    BUT_Program.applyOverrides(ov);
+    var h1 = document.querySelector('.hero h1');
+    if (h1 && PROG.title !== BUT_Program.defaults().top.title) h1.textContent = PROG.title;
+    return true;
+  }
+  // 앱으로 돌아오거나 탭을 바꿀 때 최신 문구 확인 (30초에 한 번까지)
+  var lastRefresh = 0;
+  function refreshProgram() {
+    if (!S.token || S.busy || Date.now() - lastRefresh < 30000) return;
+    lastRefresh = Date.now();
+    api('myStatus', { token: S.token }, { retries: 0 }).then(function (r) {
+      S.status = r.status;
+      var typing = document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName);
+      if (applyProgram(r.program) && !typing && !S.busy) renderMain();
+    }).catch(function () { /* 오프라인이면 다음에 다시 */ });
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refreshProgram(); });
   function charLen(s) { return Array.from(String(s || '')).length; }
   function draftKey(day) { return 'but.draft.' + (S.student && S.student.studentId) + '.' + day; }
 
@@ -86,6 +111,7 @@
       btn.disabled = true; btn.textContent = '확인 중…';
       api('studentLogin', { studentId: sid, pin: pin }).then(function (r) {
         S.token = r.token; S.student = r.student; S.status = r.status;
+        applyProgram(r.program); lastRefresh = Date.now();
         store.set('but.token', r.token); store.set('but.student', r.student);
         S.day = pickDefaultDay(r.status, r.today);
         S.view = 'form';
@@ -169,7 +195,7 @@
       if (confirm('로그아웃할까요? 작성 중인 글은 이 기기에 임시저장되어 있어요.')) logout();
     });
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
-      b.addEventListener('click', function () { S.day = Number(b.dataset.day); S.view = 'form'; renderMain(); });
+      b.addEventListener('click', function () { S.day = Number(b.dataset.day); S.view = 'form'; renderMain(); refreshProgram(); });
     });
   }
 
@@ -442,7 +468,7 @@
       S.forms[day] = null; delete S.forms[day];
       S.lastReceipt = r.receipt; S.lastReceipt.status = r.status;
       S.view = 'done';
-      api('myStatus', { token: S.token }).then(function (x) { S.status = x.status; renderMain(); }).catch(function () {
+      api('myStatus', { token: S.token }).then(function (x) { S.status = x.status; applyProgram(x.program); renderMain(); }).catch(function () {
         var s = stateOf(day); s.submitted = true; s.submittedAt = r.receipt.submittedAt; s.revision = r.receipt.revision; renderMain();
       });
       window.scrollTo(0, 0);
@@ -469,6 +495,7 @@
     $app.innerHTML = '<p class="muted">불러오는 중…</p>';
     api('myStatus', { token: S.token }).then(function (r) {
       S.status = r.status; S.student = r.student;
+      applyProgram(r.program); lastRefresh = Date.now();
       S.day = pickDefaultDay(r.status, r.today);
       renderMain();
     }).catch(function (e) { if (e.code === 'AUTH') logout(true); else { renderLogin(e.message); } });

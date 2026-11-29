@@ -195,6 +195,64 @@ var BUT_Program = (function () {
     }
   };
 
+  // ------------------------------------------------------------ 관리자 페이지에서 고치는 문구 (휴대폰에서도 수정 → 즉시 반영)
+  // 서버 Settings 시트의 'program' 값에 바뀐 항목만 저장하고, 화면·결과물은 기본값 위에 덮어써서 사용합니다.
+  var EDITABLE_DAY = { theme: 40, themeSub: 40, places: 20, missions: 80, question: 200, sampleOneLine: 30 };
+  var EDITABLE_TOP = { schoolName: 40, title: 40, subtitle: 80 };
+  var DEFAULTS = JSON.parse(JSON.stringify({
+    days: program.days.map(function (d) {
+      var o = { day: d.day };
+      Object.keys(EDITABLE_DAY).forEach(function (k) { o[k] = d[k]; });
+      return o;
+    }),
+    top: (function () { var o = {}; Object.keys(EDITABLE_TOP).forEach(function (k) { o[k] = program[k]; }); return o; })()
+  }));
+
+  function cleanStr(v, max) {
+    return String(v === undefined || v === null ? '' : v).replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+  }
+  // 입력값 정리: 허용된 항목만, 길이 제한, 빈 값은 '기본값 사용'
+  function sanitizeOverrides(ov) {
+    ov = ov && typeof ov === 'object' ? ov : {};
+    var out = { days: {} };
+    Object.keys(EDITABLE_TOP).forEach(function (k) {
+      if (ov[k] !== undefined && cleanStr(ov[k], EDITABLE_TOP[k])) out[k] = cleanStr(ov[k], EDITABLE_TOP[k]);
+    });
+    var days = ov.days && typeof ov.days === 'object' ? ov.days : {};
+    program.days.forEach(function (d) {
+      var src = days[d.day] || days[String(d.day)];
+      if (!src || typeof src !== 'object') return;
+      var o = {};
+      ['theme', 'themeSub', 'question', 'sampleOneLine'].forEach(function (k) {
+        if (src[k] !== undefined && cleanStr(src[k], EDITABLE_DAY[k])) o[k] = cleanStr(src[k], EDITABLE_DAY[k]);
+      });
+      if (Array.isArray(src.places)) {
+        var pl = src.places.map(function (x) { return cleanStr(x, EDITABLE_DAY.places); }).filter(Boolean).slice(0, 5);
+        if (pl.length) o.places = pl;
+      }
+      if (Array.isArray(src.missions)) {
+        var ms = [0, 1].map(function (i) { return cleanStr(src.missions[i], EDITABLE_DAY.missions); });
+        if (ms[0] && ms[1]) o.missions = ms;
+      }
+      if (Object.keys(o).length) out.days[d.day] = o;
+    });
+    return out;
+  }
+  // 기본값으로 되돌린 뒤 덮어쓰기 (여러 번 호출해도 안전)
+  function applyOverrides(ov) {
+    ov = sanitizeOverrides(ov);
+    Object.keys(EDITABLE_TOP).forEach(function (k) { program[k] = ov[k] || DEFAULTS.top[k]; });
+    program.days.forEach(function (d, i) {
+      var base = DEFAULTS.days[i];
+      var o = ov.days[d.day] || {};
+      Object.keys(EDITABLE_DAY).forEach(function (k) {
+        var v = o[k] !== undefined ? o[k] : base[k];
+        d[k] = Array.isArray(v) ? v.slice() : v;
+      });
+    });
+    return program;
+  }
+
   function getDay(n) {
     for (var i = 0; i < program.days.length; i++) if (program.days[i].day === Number(n)) return program.days[i];
     return null;
@@ -207,7 +265,11 @@ var BUT_Program = (function () {
     return 'DAY ' + pad2(n);
   }
 
-  return { program: program, getDay: getDay, pad2: pad2, dayLabel: dayLabel };
+  return {
+    program: program, getDay: getDay, pad2: pad2, dayLabel: dayLabel,
+    sanitizeOverrides: sanitizeOverrides, applyOverrides: applyOverrides,
+    defaults: function () { return JSON.parse(JSON.stringify(DEFAULTS)); }
+  };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = BUT_Program;

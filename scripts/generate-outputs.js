@@ -33,6 +33,7 @@ async function generate({ url, adminPassword, out, only, approved, log = console
   const settings = await call(url, 'adminSettings', { token });
   const { students } = await call(url, 'adminStudents', { token });
   log(`데이터: 학생 ${ds.students.length}명, 제출 ${ds.entries.length}건`);
+  Layout.applyProgram(ds.program); // 관리자 페이지에서 고친 문구 반영
 
   const keys = Layout.OUTPUTS.map((o) => o.key).concat(['guide']).filter((k) => !only || only.includes(k));
   const docs = keys.map((k) =>

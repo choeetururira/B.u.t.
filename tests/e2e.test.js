@@ -161,3 +161,60 @@ test('관리자: 현황 → 편집 → 결과물 미리보기 · 내려받기', 
   await ctx.close();
   assert.deepEqual(errors, []);
 });
+
+test('휴대폰 관리자 화면에서 미션 문구 수정 → 학생 화면·포스터에 바로 반영', { timeout: 120000 }, async () => {
+  const shots = path.join(__dirname, '../output');
+  // 1) 선생님 휴대폰
+  const tctx = await browser.newContext({ ...devices['iPhone 13'] });
+  const t = await tctx.newPage();
+  watch(t);
+  await t.goto(base + 'admin');
+  await t.fill('#pw', 'e2e-admin-pass');
+  await t.click('#lb');
+  await t.waitForSelector('.stat');
+  await t.click('[data-tab="texts"]');
+  await t.waitForSelector('#d_m1');
+  await t.fill('#d_m1', '도쿄타워에서 서울과 다른 스카이라인 찾기');
+  await t.fill('#d_places', '도쿄타워, 시부야 스크램블, 하라주쿠');
+  await t.click('#tSave');
+  await t.waitForFunction(() => /저장됨/.test(document.getElementById('tMsg').textContent));
+  await t.screenshot({ path: path.join(shots, 'e2e-admin-texts-mobile.png'), fullPage: true }).catch(() => {});
+
+  // 2) 학생 휴대폰: 로그인하면 바뀐 미션이 보임
+  const sctx = await browser.newContext({ ...devices['iPhone 13'] });
+  const s = await sctx.newPage();
+  watch(s);
+  await s.goto(base);
+  await s.fill('#sid', '07');
+  await s.fill('#pin', pinOf('07'));
+  await s.check('#agree');
+  await s.click('#loginBtn');
+  await s.waitForSelector('.mission');
+  await s.click('.tab[data-day="1"]');
+  assert.match(await s.textContent('.mission'), /서울과 다른 스카이라인/);
+  assert.match(await s.textContent('.mission'), /시부야 스크램블/);
+
+  // 3) 이미 열려 있던 학생 화면도 앱으로 돌아오면 최신 문구로 바뀜
+  await t.fill('#d_m2', '하라주쿠에서 또래 패션 기록하기');
+  await t.click('#tSave');
+  await t.waitForFunction(() => /하라주쿠에서 또래/.test(document.getElementById('d_m2').value) && /저장됨/.test(document.getElementById('tMsg').textContent));
+  await s.evaluate(() => { Date.now = ((n) => () => n() + 60000)(Date.now); document.dispatchEvent(new Event('visibilitychange')); });
+  await s.waitForFunction(() => /또래 패션/.test(document.querySelector('.mission').textContent), null, { timeout: 10000 });
+
+  // 4) 관리자 결과물 미리보기(포스터)에도 반영
+  await t.click('[data-tab="outputs"]');
+  await t.waitForSelector('[data-out="day1"]');
+  await t.click('[data-out="day1"] [data-act="preview"]');
+  await t.waitForSelector('#pv .pg');
+  assert.match(await t.textContent('#pv'), /서울과 다른 스카이라인/);
+
+  // 5) 처음 문구로 되돌리기
+  await t.click('[data-tab="texts"]');
+  await t.waitForSelector('#tReset');
+  t.once('dialog', (d) => d.accept());
+  await t.click('#tReset');
+  await t.waitForFunction(() => /한국의 도시와 다른 풍경/.test(document.getElementById('d_m1').value));
+  await tctx.close();
+  await sctx.close();
+  assert.deepEqual(errors, []);
+});

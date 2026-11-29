@@ -44,6 +44,8 @@
   function start() {
     document.getElementById('tabs').classList.remove('hidden');
     show(A.tab);
+    // 선생님이 고친 문구를 미리보기·결과물에도 적용
+    api('adminSettings').then(function (st) { BUT_Program.applyOverrides(st.program); }).catch(function () {});
   }
   Array.prototype.forEach.call(document.querySelectorAll('#tabs [data-tab]'), function (b) {
     b.addEventListener('click', function () { show(b.dataset.tab); });
@@ -54,7 +56,7 @@
     A.tab = tab;
     Array.prototype.forEach.call(document.querySelectorAll('#tabs [data-tab]'), function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === tab)); });
     $view.innerHTML = '<p class="muted">불러오는 중…</p>';
-    ({ overview: viewOverview, review: viewReview, students: viewStudents, outputs: viewOutputs, settings: viewSettings })[tab]();
+    ({ overview: viewOverview, review: viewReview, students: viewStudents, outputs: viewOutputs, settings: viewSettings, texts: viewTexts })[tab]();
   }
 
   // ------------------------------------------------------------ 사진 캐시
@@ -419,6 +421,7 @@
       return Promise.resolve({ doc: L.accessGuide(url, stu), key: key });
     }
     return dataset().then(function (ds) {
+      BUT_Program.applyOverrides(ds.program);
       var who = document.getElementById('growthWho').value;
       var doc = L.build(key, ds, { studentIds: who ? [who] : null });
       if (key === 'growth' && who) doc.name += '_' + who;
@@ -515,6 +518,92 @@
       });
       var csv = '﻿' + [head].concat(rows).map(function (r) { return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
       download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'BUT_TOKYO_2026_Canva_대량제작.csv');
+    }).catch(fail);
+  }
+
+  // ============================================================ 문구 편집 (휴대폰에서 수정 → 학생 화면·결과물에 바로 반영)
+  function viewTexts() {
+    api('adminSettings').then(function (st) {
+      A.settings = st;
+      var ov = st.program || { days: {} };
+      var def = BUT_Program.defaults();
+      var h = '<section class="card panel"><h2>문구 편집</h2>' +
+        '<p class="muted" style="font-size:14px;margin:-4px 0 14px">여기서 고치고 <b>저장</b>하면 학생 화면(다음에 열거나 앱으로 돌아올 때)과 포스터·기록지·팜플렛에 바로 반영됩니다. 칸을 비우면 처음 문구로 돌아갑니다.</p>' +
+        '<div class="row" style="margin-bottom:14px">' + PROG.days.map(function (d) {
+          return '<button class="btn small ' + (d.day === 1 ? '' : 'ghost') + '" data-tday="' + d.day + '" style="' + (d.day === 1 ? 'background:' + d.color + ';border-color:' + d.color : '') + '">DAY ' + pad2(d.day) + '</button>';
+        }).join('') + '<button class="btn small ghost" data-tday="0">공통</button></div>' +
+        '<div id="tForm"></div></section>';
+      $view.innerHTML = h;
+      function field(id, label, val, dflt, max, area) {
+        return '<label class="field"><span class="field-label">' + label + ' <span class="counter">최대 ' + max + '자</span></span>' +
+          (area ? '<textarea class="textarea" style="min-height:90px" id="' + id + '" maxlength="' + max + '">' + esc(val) + '</textarea>'
+                : '<input class="input" id="' + id + '" maxlength="' + max + '" value="' + esc(val) + '">') +
+          (val !== dflt ? '<div class="muted" style="font-size:12px;margin-top:4px">처음 문구: ' + esc(dflt) + '</div>' : '') + '</label>';
+      }
+      function draw(day) {
+        document.querySelectorAll('[data-tday]').forEach(function (b) {
+          var on = Number(b.dataset.tday) === day;
+          var c = day ? BUT_Program.getDay(day).color : 'var(--ink)';
+          b.classList.toggle('ghost', !on);
+          b.style.background = on ? c : ''; b.style.borderColor = on ? c : '';
+        });
+        var f = '';
+        if (!day) {
+          var t = def.top;
+          f += field('t_schoolName', '학교명', PROG.schoolName, t.schoolName, 40);
+          f += field('t_title', '프로젝트 제목', PROG.title, t.title, 40);
+          f += field('t_subtitle', '부제', PROG.subtitle, t.subtitle, 80);
+        } else {
+          var d = BUT_Program.getDay(day), b0 = def.days[day - 1];
+          f += field('d_theme', '주제', d.theme, b0.theme, 40);
+          f += field('d_themeSub', '작은 주제', d.themeSub, b0.themeSub, 40);
+          f += field('d_places', '장소 (쉼표로 구분)', d.places.join(', '), b0.places.join(', '), 120);
+          f += field('d_m1', '미션 ①', d.missions[0], b0.missions[0], 80, true);
+          f += field('d_m2', '미션 ②', d.missions[1], b0.missions[1], 80, true);
+          f += field('d_q', '성찰 질문', d.question, b0.question, 200, true);
+          f += field('d_one', '한 줄 기록 예시', d.sampleOneLine, b0.sampleOneLine, 30);
+        }
+        f += '<div class="row"><button class="btn accent" id="tSave">저장하고 바로 적용</button><button class="btn ghost" id="tReset">' + (day ? 'DAY ' + pad2(day) : '공통') + ' 처음 문구로</button><span class="muted" id="tMsg" style="font-size:13px"></span></div>';
+        document.getElementById('tForm').innerHTML = f;
+        var v = function (id) { return document.getElementById(id).value.trim(); };
+        function save(next) {
+          var msg = document.getElementById('tMsg');
+          msg.textContent = '저장 중…';
+          api('adminSettings', { set: { program: next } }).then(function (r) {
+            ov = r.program; A.settings = r;
+            BUT_Program.applyOverrides(ov);
+            draw(day);
+            document.getElementById('tMsg').textContent = '저장됨 ' + BUT_API.fmtTime(new Date().toISOString()).split(' ')[1] + ' · 학생 화면에 반영됩니다';
+            toast('저장했습니다. 학생 화면과 결과물에 반영됩니다.');
+          }).catch(function (e) { msg.textContent = ''; fail(e); });
+        }
+        document.getElementById('tSave').addEventListener('click', function () {
+          var next = JSON.parse(JSON.stringify(ov));
+          next.days = next.days || {};
+          if (!day) {
+            ['schoolName', 'title', 'subtitle'].forEach(function (k) { next[k] = v('t_' + k); });
+          } else {
+            var m1 = v('d_m1'), m2 = v('d_m2');
+            if (!m1 || !m2) { toast('미션 ①과 ②를 모두 적어 주세요. (처음 문구로 돌리려면 [처음 문구로])'); return; }
+            next.days[day] = {
+              theme: v('d_theme'), themeSub: v('d_themeSub'),
+              places: v('d_places').split(/[,，、]/).map(function (x) { return x.trim(); }).filter(Boolean),
+              missions: [m1, m2], question: v('d_q'), sampleOneLine: v('d_one')
+            };
+          }
+          save(next);
+        });
+        document.getElementById('tReset').addEventListener('click', function () {
+          if (!confirm('이 화면의 문구를 처음 문구로 되돌릴까요?')) return;
+          var next = JSON.parse(JSON.stringify(ov));
+          next.days = next.days || {};
+          if (!day) { delete next.schoolName; delete next.title; delete next.subtitle; } else delete next.days[day];
+          save(next);
+        });
+      }
+      document.querySelectorAll('[data-tday]').forEach(function (b) { b.addEventListener('click', function () { draw(Number(b.dataset.tday)); }); });
+      BUT_Program.applyOverrides(ov);
+      draw(1);
     }).catch(fail);
   }
 

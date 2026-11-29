@@ -213,6 +213,8 @@ var BUT_Core = (function () {
       return m;
     }
     function locks() { return getSetting('locks', {}) || {}; }
+    // 관리자가 고친 미션·주제 문구 (기본값과 다른 항목만)
+    function programOv() { return P.sanitizeOverrides(getSetting('program', {}) || {}); }
     function openMode() { return getSetting('openMode', 'all'); }
     function tokyoDate() {
       // YYYY-MM-DD (도쿄 시각)
@@ -255,12 +257,12 @@ var BUT_Core = (function () {
       }
       rateClear('s:' + id);
       log('s:' + id, 'login', '');
-      return { token: makeToken('s', id, R.studentTokenHours), student: publicStudent(st), status: statusFor(st), today: tokyoDate() };
+      return { token: makeToken('s', id, R.studentTokenHours), student: publicStudent(st), status: statusFor(st), today: tokyoDate(), program: programOv() };
     }
 
     function myStatus(p) {
       var st = requireStudent(p.token);
-      return { student: publicStudent(st), status: statusFor(st), today: tokyoDate() };
+      return { student: publicStudent(st), status: statusFor(st), today: tokyoDate(), program: programOv() };
     }
 
     function uploadPhoto(p) {
@@ -594,9 +596,10 @@ var BUT_Core = (function () {
         if ('locks' in p.set) setSetting('locks', p.set.locks || {});
         if ('openMode' in p.set) setSetting('openMode', p.set.openMode === 'byDate' ? 'byDate' : 'all');
         if ('heroes' in p.set) setSetting('heroes', p.set.heroes || {});
-        log('admin', 'settings', p.set);
+        if ('program' in p.set) setSetting('program', P.sanitizeOverrides(p.set.program));
+        log('admin', 'settings', Object.keys(p.set));
       }
-      return { locks: locks(), openMode: openMode(), heroes: getSetting('heroes', {}) || {}, appUrl: S.appUrl ? S.appUrl() : '' };
+      return { locks: locks(), openMode: openMode(), heroes: getSetting('heroes', {}) || {}, program: programOv(), appUrl: S.appUrl ? S.appUrl() : '' };
     }
 
     // 결과물 레이아웃이 사용하는 데이터 묶음 (실명 제외)
@@ -634,7 +637,8 @@ var BUT_Core = (function () {
           return { studentId: s.studentId, displayName: s.displayName || defaultDisplayName(s.studentId), teacherComment: s.teacherComment || '', exhibitConsent: s.exhibitConsent !== false };
         }).sort(function (a, b) { return a.studentId < b.studentId ? -1 : 1; }),
         entries: entries,
-        heroes: getSetting('heroes', {}) || {}
+        heroes: getSetting('heroes', {}) || {},
+        program: programOv()
       };
     }
     function adminDataset(p) {

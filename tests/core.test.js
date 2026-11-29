@@ -164,3 +164,33 @@ test('알 수 없는 action과 내부 오류는 안전한 메시지로 반환', 
   assert.equal(r.error.code, 'SERVER');
   assert.ok(!r.error.message.includes('disk'));
 });
+
+test('문구 편집: 관리자가 고친 미션이 학생 화면·결과물 데이터에 반영, 입력값 정리', () => {
+  const P = require('../src/shared/program.js');
+  const env = makeService();
+  const admin = env.ok('adminLogin', { password: 'admin-pass-1234' }).token;
+  const r = env.ok('adminSettings', {
+    token: admin,
+    set: { program: { schoolName: '송호고등학교', hack: 'x', days: { 2: { missions: ['지하철 안내판 사진 찍기', '  줄 서기\n문화 관찰하기  '], places: ['신주쿠역', '', '마이하마역'], question: '<b>새 질문</b>' }, 9: { theme: '없는 날' } } } }
+  });
+  assert.deepEqual(r.program.days[2].missions, ['지하철 안내판 사진 찍기', '줄 서기 문화 관찰하기']);
+  assert.deepEqual(r.program.days[2].places, ['신주쿠역', '마이하마역']);
+  assert.equal(r.program.hack, undefined, '허용되지 않은 항목은 저장 안 함');
+  assert.equal(r.program.days[9], undefined);
+  // 학생은 로그인·상태 조회 때 최신 문구를 받음
+  const tok = login(env, '01');
+  const st = env.ok('myStatus', { token: tok });
+  assert.equal(st.program.days[2].missions[0], '지하철 안내판 사진 찍기');
+  // 결과물 데이터에도 포함 → 적용하면 DAY 2만 바뀌고 나머지는 기본값
+  const ds = env.ok('adminDataset', { token: admin });
+  P.applyOverrides(ds.program);
+  assert.equal(P.getDay(2).missions[1], '줄 서기 문화 관찰하기');
+  assert.equal(P.getDay(2).theme, '즐거움 속에서 발견하는 일본');
+  assert.equal(P.program.schoolName, '송호고등학교');
+  // 되돌리기: 빈 값 저장 → 기본값
+  const back = env.ok('adminSettings', { token: admin, set: { program: {} } });
+  P.applyOverrides(back.program);
+  assert.equal(P.getDay(2).missions[0], '일본 대중교통의 안내 및 배려 문화 발견하기');
+  // 학생 토큰으로는 수정 불가
+  assert.equal(env.call('adminSettings', { token: tok, set: { program: {} } }).error.code, 'AUTH');
+});
