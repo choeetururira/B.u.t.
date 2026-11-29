@@ -19,7 +19,7 @@ function doGet(e) {
   var page = (e && e.parameter && e.parameter.page) || 'student';
   var file = page === 'admin' ? 'Admin' : 'Student';
   return HtmlService.createHtmlOutputFromFile(file)
-    .setTitle(page === 'admin' ? 'B.U.T. 관리자' : 'B.U.T. TOKYO 2026')
+    .setTitle(page === 'admin' ? 'B.U.T. 관리자' : 'SONGHO B.U.T. TOKYO 2026 · 송호고 벗과 함께 도쿄를 기록하다')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
 }
 
