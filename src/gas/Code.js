@@ -7,6 +7,7 @@
  * 편집기에서 실행하는 함수(소유자만 실행 가능):
  *   setup()               스프레드시트·Drive 폴더·비밀키·관리자 비밀번호·학생 20명 생성 (1회)
  *   resetAdminPassword()  관리자 비밀번호 새로 발급 (실행 로그에 표시)
+ *   setAdminPassword8888() 관리자 비밀번호를 8888 로 설정
  *   showSetupInfo()       시트/폴더 주소 확인
  *   rotateTokenSecret()   모든 학생·관리자 로그인 강제 해제
  */
@@ -81,6 +82,14 @@ function resetAdminPassword() {
   var pw = randomPassword_();
   service_().setAdminPassword(pw);
   Logger.log('새 관리자 비밀번호: ' + pw);
+}
+
+// 관리자 비밀번호를 8888 로 바꾼다 (다른 번호로 하려면 아래 값만 고쳐서 실행)
+function setAdminPassword8888() {
+  requireOwner_();
+  var NEW_PASSWORD = '8888';
+  service_().setAdminPassword(NEW_PASSWORD);
+  Logger.log('관리자 비밀번호를 ' + NEW_PASSWORD + ' 로 바꿨습니다.');
 }
 
 function rotateTokenSecret() {

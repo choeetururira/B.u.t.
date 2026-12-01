@@ -27,7 +27,7 @@
     $view.innerHTML = '<section class="card login"><span class="label">ADMIN</span><h2 style="margin:4px 0 16px">관리자 로그인</h2>' +
       '<form id="lf"><label class="field"><span class="field-label">관리자 비밀번호</span><input class="input" type="password" id="pw" autocomplete="current-password" required></label>' +
       '<div class="err" id="le">' + esc(msg || '') + '</div><button class="btn block" id="lb">로그인</button></form>' +
-      '<p class="muted" style="font-size:12px;margin-top:14px">비밀번호는 Apps Script 편집기에서 setup() 또는 resetAdminPassword() 실행 로그에서 확인합니다.</p></section>';
+      '<p class="muted" style="font-size:12px;margin-top:14px">비밀번호를 잊었으면 Apps Script 편집기에서 setAdminPassword8888 을 실행하세요.</p></section>';
     document.getElementById('lf').addEventListener('submit', function (ev) {
       ev.preventDefault();
       BUT_API.call('adminLogin', { password: document.getElementById('pw').value }).then(function (r) {
@@ -634,6 +634,8 @@
         '</select><button class="btn" id="saveShare">저장</button></div></section>';
       h += '<section class="card panel"><h2>학생 접속 주소</h2><div class="kv"><span>주소</span><span class="mono">' + esc(st.appUrl || '(배포 후 표시)') + '</span><span>관리자 주소</span><span class="mono">' + esc((st.appUrl || '') + '?page=admin') + '</span></div>' +
         (st.appUrl ? '<div style="width:160px;margin-top:12px">' + RH.qrSvg(st.appUrl) + '</div>' : '') + '</section>';
+      h += '<section class="card panel"><h2>관리자 비밀번호 바꾸기</h2><p class="muted" style="font-size:14px;margin-top:-4px">4자 이상. 함께 가는 선생님과 공유하고, 학생에게는 알려 주지 마세요.</p>' +
+        '<div class="row"><input class="input" type="password" id="pwCur" placeholder="현재 비밀번호" style="max-width:180px"><input class="input" type="password" id="pwNew" placeholder="새 비밀번호" style="max-width:180px"><input class="input" type="password" id="pwNew2" placeholder="새 비밀번호 확인" style="max-width:180px"><button class="btn" id="pwSave">바꾸기</button></div></section>';
       h += '<section class="card panel danger"><h2 style="color:var(--accent)">가상(테스트) 데이터 삭제</h2><p class="muted" style="font-size:14px;margin-top:-4px">실제 학생 사용 전에 테스트 제출물·사진을 모두 지웁니다. 사진 파일은 Drive 휴지통으로 이동합니다(30일 후 영구 삭제).</p>' +
         '<label class="row" style="gap:6px;margin-bottom:10px"><input type="checkbox" id="purgeStudents"> 학생 명단과 PIN도 삭제 (새로 생성 필요)</label>' +
         '<div class="row"><input class="input" id="purgeConfirm" placeholder="DELETE 입력" style="max-width:180px"><button class="btn accent" id="purge">모두 삭제</button></div></section>';
@@ -642,6 +644,14 @@
         var locks = {};
         document.querySelectorAll('[data-lock]').forEach(function (c) { locks[c.dataset.lock] = c.checked; });
         api('adminSettings', { set: { openMode: document.getElementById('openMode').value, locks: locks } }).then(function () { toast('저장했습니다.'); }).catch(fail);
+      });
+      document.getElementById('pwSave').addEventListener('click', function () {
+        var cur = document.getElementById('pwCur').value, nx = document.getElementById('pwNew').value, nx2 = document.getElementById('pwNew2').value;
+        if (!cur || !nx) { toast('현재 비밀번호와 새 비밀번호를 입력하세요.'); return; }
+        api('adminChangePassword', { current: cur, next: nx, confirm: nx2 }).then(function () {
+          ['pwCur', 'pwNew', 'pwNew2'].forEach(function (id) { document.getElementById(id).value = ''; });
+          toast('관리자 비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 쓰세요.', 5000);
+        }).catch(fail);
       });
       document.getElementById('saveShare').addEventListener('click', function () {
         api('adminSettings', { set: { shareMode: document.getElementById('shareMode').value } }).then(function () { toast('저장했습니다. 학생 화면에 바로 반영됩니다.'); }).catch(fail);

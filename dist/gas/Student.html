@@ -822,12 +822,12 @@ var BUT_API = (function () {
     $app.innerHTML =
       '<section class="card login">' +
       '<span class="label">처음 오셨네요</span><h2>나만의 PIN 4자리 정하기</h2>' +
-      '<p class="muted" style="margin:4px 0 16px;font-size:14px">학번 <b>' + esc(sid) + '</b>로 앞으로 로그인할 때 쓸 숫자 4자리를 정해 주세요.</p>' +
+      '<p class="muted" style="margin:4px 0 16px;font-size:14px">학번 <b>' + esc(sid) + '</b>로 앞으로 로그인할 때 쓸 PIN을 정해 주세요. <b>잘 기억할 수 있는 숫자 4자리</b>로 정하면 됩니다.</p>' +
       '<form id="pinForm" novalidate><div class="pin-row">' +
       '<label class="field"><span class="field-label">새 PIN</span><input class="input" id="pin1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="숫자 4자리"></label>' +
       '<label class="field"><span class="field-label">한 번 더</span><input class="input" id="pin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="똑같이 입력"></label>' +
       '</div>' +
-      '<ul class="muted" style="font-size:13px;margin:0 0 14px;padding-left:18px;line-height:1.7"><li>0000, 1234처럼 쉬운 숫자는 쓸 수 없어요.</li><li>친구에게 알려 주지 마세요.</li><li>잊어버리면 인솔 선생님께 <b>PIN 초기화</b>를 부탁하세요.</li></ul>' +
+      '<ul class="muted" style="font-size:13px;margin:0 0 14px;padding-left:18px;line-height:1.7"><li>4일 동안 매일 쓰니 <b>잘 기억할 수 있는 네 자리 숫자</b>로 정해 주세요.</li><li>친구에게 알려 주지 마세요.</li><li>잊어버리면 인솔 선생님께 <b>PIN 초기화</b>를 부탁하세요.</li></ul>' +
       '<div class="err" id="pinErr" role="alert"></div>' +
       '<button class="btn block accent" id="pinBtn" type="submit">PIN 정하고 시작하기</button>' +
       '<button class="btn block ghost" id="pinBack" type="button" style="margin-top:8px">학번 다시 입력</button>' +

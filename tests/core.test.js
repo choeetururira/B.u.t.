@@ -208,16 +208,15 @@ test('학번 등록 → 첫 로그인 PIN 직접 설정 → 초기화 → 삭제
   const first = env.ok('studentLogin', { studentId: '20301', pin: '' });
   assert.equal(first.needPin, true);
   assert.equal(first.token, undefined, 'PIN을 정하기 전에는 토큰 없음');
-  // 약한 PIN · 불일치 · 형식
-  assert.match(env.call('studentSetPin', { studentId: '20301', pin: '1234', pinConfirm: '1234' }).error.message, /쉬운/);
-  assert.match(env.call('studentSetPin', { studentId: '20301', pin: '0000', pinConfirm: '0000' }).error.message, /쉬운/);
+  // 불일치 · 형식
   assert.match(env.call('studentSetPin', { studentId: '20301', pin: '5831', pinConfirm: '5832' }).error.message, /다릅니다/);
   assert.equal(env.call('studentSetPin', { studentId: '20301', pin: '58', pinConfirm: '58' }).error.code, 'VALIDATION');
   const set = env.ok('studentSetPin', { studentId: '20301', pin: '5831', pinConfirm: '5831' });
   assert.ok(set.token);
   // 이미 정한 PIN을 남이 덮어쓸 수 없음
-  assert.equal(env.call('studentSetPin', { studentId: '20301', pin: '7777', pinConfirm: '7777' }).error.code, 'VALIDATION');
   assert.equal(env.call('studentSetPin', { studentId: '20301', pin: '9152', pinConfirm: '9152' }).error.code, 'AUTH');
+  // 기억하기 쉬운 숫자(1111 등)도 학생이 원하면 사용 가능
+  assert.ok(env.ok('studentSetPin', { studentId: '20302', pin: '1111', pinConfirm: '1111' }).token);
   assert.equal(env.call('studentLogin', { studentId: '20301', pin: '' }).error.code, 'VALIDATION');
   assert.ok(env.ok('studentLogin', { studentId: '20301', pin: '5831' }).token);
   // 교사 초기화 → 다시 needPin
@@ -271,4 +270,20 @@ test('사진은 하루 1장: 2장 제출은 서버에서 거부', () => {
   assert.equal(r.error.code, 'VALIDATION');
   assert.match(r.error.extra.fields.photos, /최대 1장/);
   assert.equal(env.ok('submit', { token: tok, day: 1, ...sampleSubmission(), photos: [{ photoId: a }] }).status, 'created');
+});
+
+test('관리자 비밀번호를 8888로 바꾸기 (현재 비밀번호 확인)', () => {
+  const env = makeService();
+  const admin = env.ok('adminLogin', { password: 'admin-pass-1234' }).token;
+  assert.equal(env.call('adminChangePassword', { token: admin, current: 'wrong', next: '8888', confirm: '8888' }).error.code, 'AUTH_CURRENT');
+  assert.equal(env.call('adminChangePassword', { token: admin, current: 'admin-pass-1234', next: '8888', confirm: '8889' }).error.code, 'VALIDATION');
+  assert.equal(env.call('adminChangePassword', { token: admin, current: 'admin-pass-1234', next: '88', confirm: '88' }).error.code, 'VALIDATION');
+  env.ok('adminChangePassword', { token: admin, current: 'admin-pass-1234', next: '8888', confirm: '8888' });
+  assert.ok(env.ok('adminLogin', { password: '8888' }).token);
+  assert.ok(env.ok('adminLogin', { password: ' 8888 ' }).token, '앞뒤 공백 무시');
+  assert.equal(env.call('adminLogin', { password: 'admin-pass-1234' }).error.code, 'AUTH');
+  // 학생 토큰으로는 불가
+  const st = env.students[0];
+  const tok = env.ok('studentLogin', { studentId: st.studentId, pin: st.pin }).token;
+  assert.equal(env.call('adminChangePassword', { token: tok, current: '8888', next: '1111', confirm: '1111' }).error.code, 'AUTH');
 });

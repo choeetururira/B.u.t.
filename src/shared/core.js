@@ -183,7 +183,8 @@ var BUT_Core = (function () {
 
     function hashPassword(pw, salt) { return salt + '$' + C.sha256Hex(salt + '|' + pw); }
     function setAdminPassword(pw) {
-      if (charLen(pw) < 8) fail('VALIDATION', '관리자 비밀번호는 8자 이상이어야 합니다.');
+      if (charLen(String(pw || '').trim()) < 4) fail('VALIDATION', '관리자 비밀번호는 4자 이상이어야 합니다.');
+      pw = String(pw).trim();
       S.props.set('ADMIN_HASH', hashPassword(pw, C.randomHex(8)));
     }
     function checkAdminPassword(pw) {
@@ -274,16 +275,6 @@ var BUT_Core = (function () {
       return { token: makeToken('s', st.studentId, R.studentTokenHours), student: publicStudent(st), status: statusFor(st), today: tokyoDate(), program: programOv(), share: shareMode() !== 'off' };
     }
 
-    function weakPin(pin) {
-      if (/^(\d)\1+$/.test(pin)) return true; // 0000, 1111
-      var up = true, down = true;
-      for (var i = 1; i < pin.length; i++) {
-        if (Number(pin[i]) !== (Number(pin[i - 1]) + 1) % 10) up = false;
-        if (Number(pin[i]) !== (Number(pin[i - 1]) + 9) % 10) down = false;
-      }
-      return up || down; // 1234, 4321
-    }
-
     // 처음 로그인한 학생이 PIN 4자리를 직접 설정
     function studentSetPin(p) {
       var id = clean(p.studentId);
@@ -292,7 +283,6 @@ var BUT_Core = (function () {
       rateCheck('s:' + id);
       if (!/^[0-9]{4}$/.test(pin)) fail('VALIDATION', 'PIN은 숫자 4자리로 정해 주세요.');
       if (pin !== clean(p.pinConfirm)) fail('VALIDATION', '두 PIN이 서로 다릅니다. 다시 입력해 주세요.');
-      if (weakPin(pin)) fail('VALIDATION', '0000, 1234처럼 쉬운 PIN은 쓸 수 없어요. 다른 숫자로 정해 주세요.');
       return S.lock(function () {
         var st = findStudent(id);
         if (!st || !st.active) { rateFail('s:' + id); fail('AUTH', '등록되지 않은 학번입니다. 선생님께 문의하세요.'); }
@@ -462,7 +452,7 @@ var BUT_Core = (function () {
     // ============================================================ 관리자 API
     function adminLogin(p) {
       rateCheck('admin');
-      if (!checkAdminPassword(str(p.password))) {
+      if (!checkAdminPassword(str(p.password).trim())) {
         rateFail('admin');
         log('admin', 'login-fail', '');
         fail('AUTH', '관리자 비밀번호가 맞지 않습니다.');
@@ -470,6 +460,16 @@ var BUT_Core = (function () {
       rateClear('admin');
       log('admin', 'login', '');
       return { token: makeToken('a', 'admin', R.adminTokenHours) };
+    }
+
+    // 관리자 비밀번호 바꾸기 (현재 비밀번호 확인)
+    function adminChangePassword(p) {
+      requireAdmin(p.token);
+      if (!checkAdminPassword(str(p.current))) fail('AUTH_CURRENT', '현재 비밀번호가 맞지 않습니다.');
+      if (str(p.next) !== str(p.confirm)) fail('VALIDATION', '새 비밀번호 두 칸이 서로 다릅니다.');
+      setAdminPassword(p.next);
+      log('admin', 'change-password', '');
+      return { changed: true };
     }
 
     function adminOverview(p) {
@@ -823,7 +823,7 @@ var BUT_Core = (function () {
       galleryList: galleryList, galleryPhotos: galleryPhotos,
       adminBulkStudents: adminBulkStudents, adminDeleteStudent: adminDeleteStudent, uploadPhoto: uploadPhoto, submit: submit,
       mySubmission: mySubmission, myPhoto: myPhoto,
-      adminLogin: adminLogin, adminOverview: adminOverview, adminSubmissions: adminSubmissions,
+      adminLogin: adminLogin, adminChangePassword: adminChangePassword, adminOverview: adminOverview, adminSubmissions: adminSubmissions,
       adminHistory: adminHistory, adminUpdateSubmission: adminUpdateSubmission, adminUpdatePhoto: adminUpdatePhoto,
       adminPhotos: adminPhotos, adminStudents: adminStudents, adminUpsertStudent: adminUpsertStudent,
       adminGenerateStudents: adminGenerateStudents, adminSettings: adminSettings, adminDataset: adminDataset,

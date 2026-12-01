@@ -237,10 +237,12 @@ test('학번 등록 → 학생 첫 로그인 PIN 설정 → 모두의 기록 보
   await page.check('#agree');
   await page.click('#loginBtn'); // PIN 비워 둠
   await page.waitForSelector('#pin1');
-  await page.fill('#pin1', '1234');
-  await page.fill('#pin2', '1234');
+  assert.match(await page.textContent('.login'), /잘 기억할 수 있는/);
+  assert.doesNotMatch(await page.textContent('.login'), /쉬운/);
+  await page.fill('#pin1', '5831');
+  await page.fill('#pin2', '5832');
   await page.click('#pinBtn');
-  await page.waitForFunction(() => /쉬운/.test(document.getElementById('pinErr').textContent));
+  await page.waitForFunction(() => /서로 달라요/.test(document.getElementById('pinErr').textContent));
   await page.fill('#pin1', '5831');
   await page.fill('#pin2', '5831');
   await page.click('#pinBtn');

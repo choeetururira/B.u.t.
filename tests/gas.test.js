@@ -109,3 +109,11 @@ test('업데이트 호환: 예전 Photos 시트에 thumbFileId 머리글 추가,
   assert.ok(!ok('adminStudents', { token: admin }).students.some((s) => s.studentId === '20302'));
   assert.equal(ok('studentLogin', { studentId: '20301', pin: '5831' }).student.studentId, '20301');
 });
+
+test('편집기 함수 setAdminPassword8888: 소유자만, 실행 후 8888로 로그인', () => {
+  const { g, ok } = setupGas();
+  g.ctx.setAdminPassword8888();
+  assert.ok(ok('adminLogin', { password: '8888' }).token);
+  const anon = loadGas(CODE, { activeUser: '' });
+  assert.throws(() => anon.ctx.setAdminPassword8888(), /소유자/);
+});
