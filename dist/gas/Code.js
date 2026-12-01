@@ -872,6 +872,7 @@ var BUT_Core = (function () {
         // 빈 값 = PIN 초기화 (학생이 다음 로그인 때 새로 정함)
         if (clean(s.pin) && !new RegExp(R.pinPattern).test(clean(s.pin))) fail('VALIDATION', 'PIN은 숫자 4~6자리입니다.');
         patch.pin = clean(s.pin);
+        if (!patch.pin) rateClear('s:' + id); // 초기화하면 로그인 잠금도 함께 풀어 바로 새 PIN을 정할 수 있게
       }
       return S.lock(function () {
         var t = T('Students');

@@ -43,7 +43,7 @@ npm run photos          # 가상 사진 44장 생성 (Python3 + Pillow 필요)
 npm start               # http://localhost:8080 (학생), http://localhost:8080/admin (관리자, 비밀번호 test-admin-2026)
 npm run seed            # (다른 터미널) 가상 학생 20명 × 4일 = 77건 제출
 npm run outputs         # output/ 에 결과물 13종 PDF·PPTX·HTML·PNG 생성 (Playwright 필요)
-npm test                # 자동 테스트 30개
+npm test                # 자동 테스트 31개
 ```
 
 ### 2-2. 실제 운영 (Google Apps Script)

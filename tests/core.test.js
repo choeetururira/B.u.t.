@@ -287,3 +287,13 @@ test('관리자 비밀번호를 8888로 바꾸기 (현재 비밀번호 확인)',
   const tok = env.ok('studentLogin', { studentId: st.studentId, pin: st.pin }).token;
   assert.equal(env.call('adminChangePassword', { token: tok, current: '8888', next: '1111', confirm: '1111' }).error.code, 'AUTH');
 });
+
+test('PIN을 잊어 5번 틀려 잠긴 학생도 교사가 초기화하면 바로 새 PIN 설정', () => {
+  const env = makeService();
+  const admin = env.ok('adminLogin', { password: 'admin-pass-1234' }).token;
+  for (let i = 0; i < 5; i++) env.call('studentLogin', { studentId: '04', pin: '9999' === env.students[3].pin ? '9998' : '9999' });
+  assert.equal(env.call('studentLogin', { studentId: '04', pin: '0000' }).error.code, 'LOCKED');
+  env.ok('adminUpsertStudent', { token: admin, student: { studentId: '04', pin: '' } });
+  assert.equal(env.ok('studentLogin', { studentId: '04', pin: '' }).needPin, true);
+  assert.ok(env.ok('studentSetPin', { studentId: '04', pin: '2468', pinConfirm: '2468' }).token);
+});
