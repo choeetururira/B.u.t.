@@ -14,6 +14,7 @@ var BUT_GasStorage = (function () {
   function create() {
     var memo = {};
     var ss = null;
+    var headerChecked = {};
     function book() { return ss || (ss = spreadsheet()); }
 
     function sheetFor(name) {
@@ -24,7 +25,14 @@ var BUT_GasStorage = (function () {
         sh.getRange(1, 1, 1, cols.length).setValues([cols.map(function (c) { return c[0]; })]).setFontWeight('bold').setBackground('#EBE3D3');
         sh.setFrozenRows(1);
         sh.getRange(1, 1, sh.getMaxRows(), cols.length).setNumberFormat('@');
+      } else if (!headerChecked[name]) {
+        // 새 버전에서 열이 추가된 경우(예: Photos.thumbFileId) 머리글을 채운다
+        var head = sh.getRange(1, 1, 1, cols.length).getValues()[0];
+        if (String(head[cols.length - 1]) !== cols[cols.length - 1][0]) {
+          sh.getRange(1, 1, 1, cols.length).setValues([cols.map(function (c) { return c[0]; })]).setFontWeight('bold').setBackground('#EBE3D3');
+        }
       }
+      headerChecked[name] = true;
       return sh;
     }
 
@@ -60,6 +68,17 @@ var BUT_GasStorage = (function () {
           sheetFor(name).getRange(idx + 2, 1, 1, cols.length).setNumberFormat('@').setValues([row]);
           list[idx] = BUT_Core.rowToObj(name, row);
           return JSON.parse(JSON.stringify(list[idx]));
+        },
+        remove: function (keyField, keyVal) {
+          var list = rows();
+          for (var i = 0; i < list.length; i++) {
+            if (String(list[i][keyField]) === String(keyVal)) {
+              sheetFor(name).deleteRow(i + 2);
+              list.splice(i, 1);
+              return true;
+            }
+          }
+          return false;
         },
         clear: function () {
           var sh = sheetFor(name);

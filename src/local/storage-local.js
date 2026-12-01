@@ -38,6 +38,12 @@ function createLocalStorage(dir) {
         persist();
         return db[name][i];
       },
+      remove(keyField, keyVal) {
+        const n = db[name].length;
+        db[name] = db[name].filter((r) => String(r[keyField]) !== String(keyVal));
+        persist();
+        return db[name].length < n;
+      },
       clear() {
         db[name] = [];
         persist();

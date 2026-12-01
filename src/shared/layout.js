@@ -694,10 +694,10 @@ var BUT_Layout = (function () {
     washi(pg, W / 2 - 18, 80, 36, 7, D.accent, -4);
     pg.text(m, 178, W - m * 2, 6, url, { pt: 7.5, color: D.inkSoft, align: 'center' });
     var steps = [
-      ['1', '학생 번호와 PIN(4자리)으로 로그인'],
+      ['1', '학번 입력 → 처음이면 PIN 4자리를 직접 정하기'],
       ['2', '오늘 날짜(DAY)의 미션과 성찰 질문 확인'],
       ['3', '사진 1~3장, 성찰 답변, 소감문, 한 줄 기록 작성'],
-      ['4', '제출 완료 화면 확인 — 다시 제출하면 최신 내용으로 바뀝니다']
+      ['4', '제출 완료 확인 · ‘모두의 기록’에서 친구들의 기록 보기']
     ];
     steps.forEach(function (st, i) {
       var y = 192 + i * 15;
@@ -705,7 +705,7 @@ var BUT_Layout = (function () {
       pg.text(m, y + 2.3, 10, 5, st[0], { pt: 11, bold: true, color: '#FFFFFF', align: 'center' });
       pg.text(m + 14, y + 1.8, W - m * 2 - 14, 7, st[1], { pt: 11.5, color: D.ink });
     });
-    pg.text(m, 258, W - m * 2, 14, '※ 사진과 글은 인솔 교사만 볼 수 있으며, 전시물에는 실명 대신 학생 표시 이름이 사용됩니다. 얼굴이 크게 나온 친구 사진은 동의를 받고 올려 주세요.', { pt: 8.5, color: D.inkSoft, lh: 1.5 });
+    pg.text(m, 258, W - m * 2, 14, '※ 사진과 글은 함께 간 친구들(모두의 기록)과 인솔 교사만 볼 수 있으며, 학번은 공개되지 않고 표시 이름이 사용됩니다. 얼굴이 크게 나온 친구 사진은 동의를 받고 올려 주세요.', { pt: 8.5, color: D.inkSoft, lh: 1.5 });
 
     if (students && students.length) {
       var cols = 2, rows = 5, cw = (W - 20 - 6) / cols, ch = (H - 20 - 4 * 4) / rows;
@@ -716,9 +716,9 @@ var BUT_Layout = (function () {
         pg.rect(x, y, cw, ch, { fill: D.paper, stroke: D.line, sw: 0.3, dash: true, r: 2 });
         pg.text(x + 6, y + 5, cw - 40, 5, program.brand, { pt: 7.5, bold: true, color: D.ink, ls: 0.8 });
         pg.text(x + 6, y + 12, cw - 40, 9, st.displayName, { pt: 16, bold: true, color: D.accent, maxLines: 1, min: 10 });
-        pg.text(x + 6, y + 24, cw - 40, 6, '학생 번호   ' + st.studentId, { pt: 11, color: D.ink });
-        pg.text(x + 6, y + 31, cw - 40, 6, 'PIN   ' + st.pin, { pt: 11, color: D.ink, bold: true });
-        pg.text(x + 6, y + 40, cw - 40, 8, 'PIN은 다른 사람에게 알려주지 마세요.', { pt: 7, color: D.inkSoft });
+        pg.text(x + 6, y + 24, cw - 40, 6, '학번   ' + st.studentId, { pt: 11, color: D.ink });
+        pg.text(x + 6, y + 31, cw - 40, 6, 'PIN   첫 로그인 때 직접 4자리 정하기', { pt: 9, color: D.ink, bold: true, maxLines: 1, min: 7 });
+        pg.text(x + 6, y + 40, cw - 40, 8, 'PIN은 다른 사람에게 알려주지 마세요. 잊으면 선생님께 초기화 요청.', { pt: 7, color: D.inkSoft, lh: 1.3 });
         pg.qr(x + cw - 32, y + 8, 26, url);
       });
     }

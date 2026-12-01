@@ -38,7 +38,7 @@ var BUT_Core = (function () {
         ['photoId', 's'], ['studentId', 's'], ['day', 'i'], ['clientUploadId', 's'],
         ['originalFileId', 's'], ['displayFileId', 's'], ['mime', 's'], ['originalName', 's'],
         ['bytes', 'i'], ['width', 'i'], ['height', 'i'], ['caption', 's'], ['mission', 's'],
-        ['exhibit', 'b'], ['uploadedAt', 's'], ['submissionId', 's']
+        ['exhibit', 'b'], ['uploadedAt', 's'], ['submissionId', 's'], ['thumbFileId', 's']
       ]
     },
     Settings: { key: 'key', cols: [['key', 's'], ['value', 'j']] },
@@ -213,6 +213,8 @@ var BUT_Core = (function () {
       return m;
     }
     function locks() { return getSetting('locks', {}) || {}; }
+    // 학생 공유 페이지: off(끄기) / approved(승인된 기록만) / all(보류 제외 전체)
+    function shareMode() { var m = getSetting('shareMode', 'all'); return m === 'off' || m === 'approved' ? m : 'all'; }
     // 관리자가 고친 미션·주제 문구 (기본값과 다른 항목만)
     function programOv() { return P.sanitizeOverrides(getSetting('program', {}) || {}); }
     function openMode() { return getSetting('openMode', 'all'); }
@@ -247,22 +249,64 @@ var BUT_Core = (function () {
     function studentLogin(p) {
       var id = clean(p.studentId);
       var pin = clean(p.pin);
-      if (!new RegExp(R.studentIdPattern).test(id)) fail('VALIDATION', '학생 번호 형식을 확인하세요.');
+      if (!new RegExp(R.studentIdPattern).test(id)) fail('VALIDATION', '학번 형식을 확인하세요. (숫자만)');
       rateCheck('s:' + id);
       var st = findStudent(id);
-      if (!st || !st.active || st.pin !== pin) {
+      if (!st || !st.active) {
+        rateFail('s:' + id);
+        log('s:' + id, 'login-fail', 'unknown');
+        fail('AUTH', '등록되지 않은 학번입니다. 학번을 다시 확인하거나 선생님께 문의하세요.');
+      }
+      // 처음 로그인: 학생이 직접 PIN을 정해야 함
+      if (!st.pin) return { needPin: true, studentId: id };
+      if (!pin) fail('VALIDATION', 'PIN 4자리를 입력하세요.');
+      if (st.pin !== pin) {
         rateFail('s:' + id);
         log('s:' + id, 'login-fail', '');
-        fail('AUTH', '학생 번호 또는 PIN이 맞지 않습니다.');
+        fail('AUTH', '학번 또는 PIN이 맞지 않습니다.');
       }
       rateClear('s:' + id);
       log('s:' + id, 'login', '');
-      return { token: makeToken('s', id, R.studentTokenHours), student: publicStudent(st), status: statusFor(st), today: tokyoDate(), program: programOv() };
+      return loginResult(st);
+    }
+
+    function loginResult(st) {
+      return { token: makeToken('s', st.studentId, R.studentTokenHours), student: publicStudent(st), status: statusFor(st), today: tokyoDate(), program: programOv(), share: shareMode() !== 'off' };
+    }
+
+    function weakPin(pin) {
+      if (/^(\d)\1+$/.test(pin)) return true; // 0000, 1111
+      var up = true, down = true;
+      for (var i = 1; i < pin.length; i++) {
+        if (Number(pin[i]) !== (Number(pin[i - 1]) + 1) % 10) up = false;
+        if (Number(pin[i]) !== (Number(pin[i - 1]) + 9) % 10) down = false;
+      }
+      return up || down; // 1234, 4321
+    }
+
+    // 처음 로그인한 학생이 PIN 4자리를 직접 설정
+    function studentSetPin(p) {
+      var id = clean(p.studentId);
+      var pin = clean(p.pin);
+      if (!new RegExp(R.studentIdPattern).test(id)) fail('VALIDATION', '학번 형식을 확인하세요.');
+      rateCheck('s:' + id);
+      if (!/^[0-9]{4}$/.test(pin)) fail('VALIDATION', 'PIN은 숫자 4자리로 정해 주세요.');
+      if (pin !== clean(p.pinConfirm)) fail('VALIDATION', '두 PIN이 서로 다릅니다. 다시 입력해 주세요.');
+      if (weakPin(pin)) fail('VALIDATION', '0000, 1234처럼 쉬운 PIN은 쓸 수 없어요. 다른 숫자로 정해 주세요.');
+      return S.lock(function () {
+        var st = findStudent(id);
+        if (!st || !st.active) { rateFail('s:' + id); fail('AUTH', '등록되지 않은 학번입니다. 선생님께 문의하세요.'); }
+        if (st.pin) fail('AUTH', '이미 PIN이 설정된 학번입니다. PIN을 잊었으면 선생님께 초기화를 요청하세요.');
+        T('Students').update('studentId', id, { pin: pin });
+        st.pin = pin;
+        log('s:' + id, 'set-pin', '');
+        return loginResult(st);
+      });
     }
 
     function myStatus(p) {
       var st = requireStudent(p.token);
-      return { student: publicStudent(st), status: statusFor(st), today: tokyoDate(), program: programOv() };
+      return { student: publicStudent(st), status: statusFor(st), today: tokyoDate(), program: programOv(), share: shareMode() !== 'off' };
     }
 
     function uploadPhoto(p) {
@@ -292,12 +336,14 @@ var BUT_Core = (function () {
       var ext = (mime.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
       var originalFileId = S.files.save('original/DAY' + day, base + '_orig.' + ext, mime, ob);
       var displayFileId = S.files.save('display/DAY' + day, base + '_print.jpg', 'image/jpeg', db);
+      var tb = p.thumb ? stripDataUrl(p.thumb.base64) : '';
+      var thumbFileId = tb && b64Bytes(tb) <= 400 * 1024 ? S.files.save('thumb/DAY' + day, base + '_thumb.jpg', 'image/jpeg', tb) : '';
       var row = {
         photoId: photoId, studentId: st.studentId, day: day, clientUploadId: cuid,
         originalFileId: originalFileId, displayFileId: displayFileId, mime: mime,
         originalName: clean(orig.name).slice(0, 120), bytes: oBytes,
         width: Number(disp.width) || 0, height: Number(disp.height) || 0,
-        caption: '', mission: '', exhibit: false, uploadedAt: iso(), submissionId: ''
+        caption: '', mission: '', exhibit: false, uploadedAt: iso(), submissionId: '', thumbFileId: thumbFileId
       };
       S.lock(function () { T('Photos').insert(row); });
       return { photoId: photoId, reused: false };
@@ -538,13 +584,14 @@ var BUT_Core = (function () {
       requireAdmin(p.token);
       var s = p.student || {};
       var id = clean(s.studentId);
-      if (!new RegExp(R.studentIdPattern).test(id)) fail('VALIDATION', '학생 번호는 영문/숫자 12자 이내입니다.');
+      if (!new RegExp(R.studentIdPattern).test(id)) fail('VALIDATION', '학번은 숫자(또는 영문) 12자 이내입니다.');
       var patch = {};
       ['name', 'displayName', 'group', 'teacherComment'].forEach(function (k) { if (k in s) patch[k] = clean(s[k]).slice(0, 500); });
       if ('exhibitConsent' in s) patch.exhibitConsent = !!s.exhibitConsent;
       if ('active' in s) patch.active = !!s.active;
       if ('pin' in s) {
-        if (!new RegExp(R.pinPattern).test(clean(s.pin))) fail('VALIDATION', 'PIN은 숫자 4~6자리입니다.');
+        // 빈 값 = PIN 초기화 (학생이 다음 로그인 때 새로 정함)
+        if (clean(s.pin) && !new RegExp(R.pinPattern).test(clean(s.pin))) fail('VALIDATION', 'PIN은 숫자 4~6자리입니다.');
         patch.pin = clean(s.pin);
       }
       return S.lock(function () {
@@ -552,7 +599,7 @@ var BUT_Core = (function () {
         var u = t.update('studentId', id, patch);
         if (!u) {
           u = {
-            studentId: id, pin: patch.pin || randomPin(), name: patch.name || '',
+            studentId: id, pin: patch.pin || '', name: patch.name || '',
             displayName: patch.displayName || defaultDisplayName(id), group: patch.group || '',
             exhibitConsent: 'exhibitConsent' in patch ? patch.exhibitConsent : true,
             teacherComment: patch.teacherComment || '', active: 'active' in patch ? patch.active : true, createdAt: iso()
@@ -590,6 +637,104 @@ var BUT_Core = (function () {
       return { created: generateStudents(n, Number(p.startAt) || 1) };
     }
 
+    // 학번 목록 붙여넣기: 줄마다 "학번" 또는 "학번, 이름" 또는 "학번, 이름, 표시 이름"
+    function adminBulkStudents(p) {
+      requireAdmin(p.token);
+      var lines = String(p.text || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+      if (lines.length > 100) fail('VALIDATION', '한 번에 100명까지 등록할 수 있습니다.');
+      var bad = [], added = 0, updated = 0;
+      S.lock(function () {
+        var t = T('Students');
+        lines.forEach(function (line) {
+          var parts = line.split(/\s*[,\t]\s*|\s{2,}/);
+          var id = clean(parts[0]);
+          if (!new RegExp(R.studentIdPattern).test(id)) { bad.push(line); return; }
+          var patch = {};
+          if (parts[1]) patch.name = clean(parts[1]).slice(0, 40);
+          if (parts[2]) patch.displayName = clean(parts[2]).slice(0, 40);
+          patch.active = true;
+          if (t.update('studentId', id, patch)) { updated++; return; }
+          t.insert({
+            studentId: id, pin: '', name: patch.name || '', displayName: patch.displayName || defaultDisplayName(id),
+            group: '', exhibitConsent: true, teacherComment: '', active: true, createdAt: iso()
+          });
+          added++;
+        });
+      });
+      log('admin', 'bulk-students', { added: added, updated: updated });
+      return { added: added, updated: updated, invalid: bad };
+    }
+
+    function adminDeleteStudent(p) {
+      requireAdmin(p.token);
+      var id = clean(p.studentId);
+      var used = T('Submissions').all().some(function (s) { return s.studentId === id; });
+      if (used) fail('VALIDATION', '제출 기록이 있는 학생은 삭제할 수 없습니다. [사용] 체크를 해제하세요.');
+      var ok = S.lock(function () { return T('Students').remove('studentId', id); });
+      if (!ok) fail('NOTFOUND', '학생을 찾을 수 없습니다.');
+      log('admin', 'delete-student', id);
+      return { deleted: id };
+    }
+
+    // ---- 학생 공유 페이지 (모두의 기록)
+    function sharedEntries() {
+      var mode = shareMode();
+      if (mode === 'off') return null;
+      var smap = {};
+      T('Students').all().forEach(function (s) { if (s.active) smap[s.studentId] = s; });
+      var pmap = photosById();
+      return T('Submissions').all().filter(function (s) {
+        return s.status === 'current' && smap[s.studentId] && s.reviewStatus !== 'hold' && (mode === 'all' || s.reviewStatus === 'approved');
+      }).map(function (s) {
+        var st = smap[s.studentId];
+        var eff = effective(s);
+        var consent = st.exhibitConsent !== false;
+        var ids = consent ? (s.photoIds || []).slice() : [];
+        if (consent && s.featuredPhotoId && ids.indexOf(s.featuredPhotoId) > 0) { ids.splice(ids.indexOf(s.featuredPhotoId), 1); ids.unshift(s.featuredPhotoId); }
+        return {
+          submissionId: s.submissionId, studentId: s.studentId, day: s.day,
+          displayName: st.displayName || defaultDisplayName(s.studentId),
+          oneLine: eff.oneLine, reflection: eff.reflection, essay: eff.essay, submittedAt: s.submittedAt,
+          photos: ids.map(function (id) { var ph = pmap[id] || {}; return { id: id, w: ph.width, h: ph.height, caption: ph.caption || '' }; })
+        };
+      });
+    }
+
+    function galleryList(p) {
+      var me = requireStudent(p.token);
+      var list = sharedEntries();
+      if (!list) return { enabled: false, entries: [] };
+      if (p.day) list = list.filter(function (e) { return e.day === Number(p.day); });
+      list.sort(function (a, b) { return a.submittedAt < b.submittedAt ? 1 : -1; });
+      return {
+        enabled: true,
+        entries: list.map(function (e) {
+          var mine = e.studentId === me.studentId;
+          delete e.studentId; // 다른 학생의 학번은 보내지 않음
+          e.mine = mine;
+          return e;
+        })
+      };
+    }
+
+    function galleryPhotos(p) {
+      requireStudent(p.token);
+      var list = sharedEntries() || [];
+      var allowed = {};
+      list.forEach(function (e) { e.photos.forEach(function (ph) { allowed[ph.id] = 1; }); });
+      var big = p.size === 'display';
+      var ids = (p.photoIds || []).slice(0, big ? 2 : 8);
+      var pmap = photosById();
+      var out = {};
+      ids.forEach(function (id) {
+        var ph = pmap[id];
+        if (!ph || !allowed[id]) return;
+        var f = S.files.read(!big && ph.thumbFileId ? ph.thumbFileId : ph.displayFileId);
+        out[id] = 'data:' + f.mime + ';base64,' + f.base64;
+      });
+      return { photos: out };
+    }
+
     function adminSettings(p) {
       requireAdmin(p.token);
       if (p.set) {
@@ -597,9 +742,10 @@ var BUT_Core = (function () {
         if ('openMode' in p.set) setSetting('openMode', p.set.openMode === 'byDate' ? 'byDate' : 'all');
         if ('heroes' in p.set) setSetting('heroes', p.set.heroes || {});
         if ('program' in p.set) setSetting('program', P.sanitizeOverrides(p.set.program));
+        if ('shareMode' in p.set) setSetting('shareMode', ['off', 'approved', 'all'].indexOf(p.set.shareMode) >= 0 ? p.set.shareMode : 'all');
         log('admin', 'settings', Object.keys(p.set));
       }
-      return { locks: locks(), openMode: openMode(), heroes: getSetting('heroes', {}) || {}, program: programOv(), appUrl: S.appUrl ? S.appUrl() : '' };
+      return { locks: locks(), openMode: openMode(), heroes: getSetting('heroes', {}) || {}, program: programOv(), shareMode: shareMode(), appUrl: S.appUrl ? S.appUrl() : '' };
     }
 
     // 결과물 레이아웃이 사용하는 데이터 묶음 (실명 제외)
@@ -660,7 +806,7 @@ var BUT_Core = (function () {
       return S.lock(function () {
         var photos = T('Photos').all();
         photos.forEach(function (ph) {
-          try { S.files.trash(ph.originalFileId); S.files.trash(ph.displayFileId); } catch (e) { /* 이미 삭제됨 */ }
+          [ph.originalFileId, ph.displayFileId, ph.thumbFileId].forEach(function (fid) { try { S.files.trash(fid); } catch (e) { /* 이미 삭제됨 */ } });
         });
         T('Photos').clear();
         T('Submissions').clear();
@@ -673,7 +819,9 @@ var BUT_Core = (function () {
 
     // ------------------------------------------------------------ 디스패처
     var ACTIONS = {
-      studentLogin: studentLogin, myStatus: myStatus, uploadPhoto: uploadPhoto, submit: submit,
+      studentLogin: studentLogin, studentSetPin: studentSetPin, myStatus: myStatus,
+      galleryList: galleryList, galleryPhotos: galleryPhotos,
+      adminBulkStudents: adminBulkStudents, adminDeleteStudent: adminDeleteStudent, uploadPhoto: uploadPhoto, submit: submit,
       mySubmission: mySubmission, myPhoto: myPhoto,
       adminLogin: adminLogin, adminOverview: adminOverview, adminSubmissions: adminSubmissions,
       adminHistory: adminHistory, adminUpdateSubmission: adminUpdateSubmission, adminUpdatePhoto: adminUpdatePhoto,

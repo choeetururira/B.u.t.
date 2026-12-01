@@ -19,7 +19,7 @@ function makeService(opts = {}) {
   const clock = { now: () => new Date(t), advance: (ms) => { t += ms; } };
   const svc = Core.createService({ storage, crypto: nodeCrypto, now: clock.now });
   svc.setAdminPassword('admin-pass-1234');
-  const students = svc.generateStudents(opts.students || 20, 1);
+  const students = opts.students === 0 ? [] : svc.generateStudents(opts.students || 20, 1);
   const call = (action, payload) => svc.api(action, payload);
   const ok = (action, payload) => {
     const r = call(action, payload);

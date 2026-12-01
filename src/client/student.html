@@ -48,6 +48,26 @@
 .question { background: var(--paper); border-radius: 12px; padding: 12px 14px; font-family: var(--font-body); font-size: 15px; }
 .question .label { display: block; margin-bottom: 4px; color: var(--day); }
 
+/* 내 기록 / 모두의 기록 */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 0; background: var(--paper-deep); border-radius: 999px; padding: 4px; margin: 0 0 14px; }
+.modes button { border: 0; background: transparent; border-radius: 999px; padding: 10px 6px; font-weight: 700; color: var(--ink-soft); }
+.modes button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.gfilter { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+.gfilter button { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 14px; font-size: 14px; }
+.gfilter button[aria-pressed="true"] { background: var(--day); border-color: var(--day); color: #fff; }
+.ggrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gcard { display: block; text-align: left; padding: 0; border: 1px solid var(--line); background: var(--card); border-radius: 14px; overflow: hidden; }
+.gimg { aspect-ratio: 4/3; background: var(--paper-deep); display: grid; place-items: center; color: var(--sage); font-size: 13px; }
+.gimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gbody { padding: 8px 10px 10px; line-height: 1.35; }
+.gbody b { display: block; font-size: 14px; margin-bottom: 4px; word-break: keep-all; }
+.gbody small { font-size: 11px; color: var(--ink-soft); }
+.dialog.entry { max-height: 88vh; overflow: auto; width: min(520px, 100%); }
+.dialog.entry figure { margin: 0 0 10px; }
+.dialog.entry figure img { width: 100%; border-radius: 12px; background: var(--paper-deep); min-height: 120px; display: block; }
+.dialog.entry figcaption { font-size: 12px; color: var(--ink-soft); margin-top: 4px; }
+.etext { font-family: var(--font-body); white-space: pre-wrap; margin: 4px 0 14px; font-size: 15px; line-height: 1.75; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .status-banner { padding: 14px 16px; margin-bottom: 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--ok-soft); border-color: #bcd6c1; }
 .status-banner.closed { background: var(--paper-deep); border-color: var(--line); }
 
@@ -106,7 +126,7 @@ footer.note { font-size: 12px; color: var(--ink-soft); text-align: center; margi
   <main id="app" aria-live="polite"></main>
 
   <footer class="note">
-    사진과 글은 인솔 선생님만 볼 수 있어요. 전시물에는 실명 대신 ‘학생 표시 이름’이 쓰입니다.<br>
+    사진과 글은 이번 체험학습 친구들(‘모두의 기록’)과 인솔 선생님만 볼 수 있어요.<br>학번은 친구들에게 보이지 않고, 전시물에는 ‘표시 이름’이 쓰입니다.<br>
     문제가 있으면 인솔 선생님께 바로 알려 주세요.
   </footer>
 </div>

@@ -221,6 +221,26 @@ h1, h2, h3 { margin: 0; line-height: 1.3; letter-spacing: -0.01em; }
 .question { background: var(--paper); border-radius: 12px; padding: 12px 14px; font-family: var(--font-body); font-size: 15px; }
 .question .label { display: block; margin-bottom: 4px; color: var(--day); }
 
+/* 내 기록 / 모두의 기록 */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 0; background: var(--paper-deep); border-radius: 999px; padding: 4px; margin: 0 0 14px; }
+.modes button { border: 0; background: transparent; border-radius: 999px; padding: 10px 6px; font-weight: 700; color: var(--ink-soft); }
+.modes button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.gfilter { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+.gfilter button { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 14px; font-size: 14px; }
+.gfilter button[aria-pressed="true"] { background: var(--day); border-color: var(--day); color: #fff; }
+.ggrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gcard { display: block; text-align: left; padding: 0; border: 1px solid var(--line); background: var(--card); border-radius: 14px; overflow: hidden; }
+.gimg { aspect-ratio: 4/3; background: var(--paper-deep); display: grid; place-items: center; color: var(--sage); font-size: 13px; }
+.gimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gbody { padding: 8px 10px 10px; line-height: 1.35; }
+.gbody b { display: block; font-size: 14px; margin-bottom: 4px; word-break: keep-all; }
+.gbody small { font-size: 11px; color: var(--ink-soft); }
+.dialog.entry { max-height: 88vh; overflow: auto; width: min(520px, 100%); }
+.dialog.entry figure { margin: 0 0 10px; }
+.dialog.entry figure img { width: 100%; border-radius: 12px; background: var(--paper-deep); min-height: 120px; display: block; }
+.dialog.entry figcaption { font-size: 12px; color: var(--ink-soft); margin-top: 4px; }
+.etext { font-family: var(--font-body); white-space: pre-wrap; margin: 4px 0 14px; font-size: 15px; line-height: 1.75; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .status-banner { padding: 14px 16px; margin-bottom: 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--ok-soft); border-color: #bcd6c1; }
 .status-banner.closed { background: var(--paper-deep); border-color: var(--line); }
 
@@ -279,7 +299,7 @@ footer.note { font-size: 12px; color: var(--ink-soft); text-align: center; margi
   <main id="app" aria-live="polite"></main>
 
   <footer class="note">
-    사진과 글은 인솔 선생님만 볼 수 있어요. 전시물에는 실명 대신 ‘학생 표시 이름’이 쓰입니다.<br>
+    사진과 글은 이번 체험학습 친구들(‘모두의 기록’)과 인솔 선생님만 볼 수 있어요.<br>학번은 친구들에게 보이지 않고, 전시물에는 ‘표시 이름’이 쓰입니다.<br>
     문제가 있으면 인솔 선생님께 바로 알려 주세요.
   </footer>
 </div>
@@ -757,14 +777,14 @@ var BUT_API = (function () {
   function renderLogin(msg) {
     $app.innerHTML =
       '<section class="card login">' +
-      '<span class="label">STEP 1</span><h2>학생 번호로 시작하기</h2>' +
-      '<p class="muted" style="margin:4px 0 18px;font-size:14px">선생님께 받은 학생 번호와 PIN을 입력하세요.</p>' +
+      '<span class="label">STEP 1</span><h2>학번으로 시작하기</h2>' +
+      '<p class="muted" style="margin:4px 0 18px;font-size:14px">본인 학번과 PIN을 입력하세요. <b>처음이라면 PIN은 비워 두세요</b> — 다음 화면에서 직접 정합니다.</p>' +
       '<form id="loginForm" novalidate>' +
       '<div class="pin-row">' +
-      '<label class="field"><span class="field-label">학생 번호</span><input class="input" id="sid" inputmode="numeric" autocomplete="username" placeholder="예: 07" maxlength="12" required></label>' +
-      '<label class="field"><span class="field-label">PIN</span><input class="input" id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="숫자 4자리" maxlength="6" required></label>' +
+      '<label class="field"><span class="field-label">학번</span><input class="input" id="sid" inputmode="numeric" autocomplete="username" placeholder="예: 20305" maxlength="12" required></label>' +
+      '<label class="field"><span class="field-label">PIN</span><input class="input" id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="처음이면 비워 두기" maxlength="4"></label>' +
       '</div>' +
-      '<label class="consent"><input type="checkbox" id="agree"><span>제출한 사진과 글은 국외현장체험학습 결과물(포스터·기록지·팜플렛) 제작에 사용되며, 인솔 교사만 원본을 볼 수 있다는 안내를 읽었습니다.</span></label>' +
+      '<label class="consent"><input type="checkbox" id="agree"><span>제출한 사진과 글은 함께 간 친구들이 ‘모두의 기록’에서 볼 수 있고, 결과물(포스터·기록지·팜플렛) 제작에 사용되며, 사진 원본은 인솔 교사만 볼 수 있다는 안내를 읽었습니다.</span></label>' +
       '<div class="err" id="loginErr" role="alert">' + esc(msg || '') + '</div>' +
       '<button class="btn block accent" id="loginBtn" type="submit">기록 시작하기</button>' +
       '</form></section>';
@@ -773,20 +793,59 @@ var BUT_API = (function () {
       var sid = document.getElementById('sid').value.trim();
       var pin = document.getElementById('pin').value.trim();
       var $err = document.getElementById('loginErr');
-      if (!sid || !pin) { $err.textContent = '학생 번호와 PIN을 모두 입력하세요.'; return; }
+      if (!sid) { $err.textContent = '학번을 입력하세요.'; return; }
       if (!document.getElementById('agree').checked) { $err.textContent = '안내 사항을 확인하고 체크해 주세요.'; return; }
       var btn = document.getElementById('loginBtn');
       btn.disabled = true; btn.textContent = '확인 중…';
       api('studentLogin', { studentId: sid, pin: pin }).then(function (r) {
-        S.token = r.token; S.student = r.student; S.status = r.status;
-        applyProgram(r.program); lastRefresh = Date.now();
-        store.set('but.token', r.token); store.set('but.student', r.student);
-        S.day = pickDefaultDay(r.status, r.today);
-        S.view = 'form';
-        renderMain();
+        if (r.needPin) { renderSetPin(r.studentId); return; }
+        onLogin(r);
       }).catch(function (e) {
         $err.textContent = e.message || '로그인에 실패했습니다.';
         btn.disabled = false; btn.textContent = '기록 시작하기';
+      });
+    });
+  }
+
+  function onLogin(r) {
+    S.token = r.token; S.student = r.student; S.status = r.status; S.share = !!r.share;
+    applyProgram(r.program); lastRefresh = Date.now();
+    store.set('but.token', r.token); store.set('but.student', r.student);
+    S.day = pickDefaultDay(r.status, r.today);
+    S.view = 'form'; S.mode = 'mine';
+    renderMain();
+  }
+
+  // 처음 로그인: PIN 직접 정하기
+  function renderSetPin(sid) {
+    $app.innerHTML =
+      '<section class="card login">' +
+      '<span class="label">처음 오셨네요</span><h2>나만의 PIN 4자리 정하기</h2>' +
+      '<p class="muted" style="margin:4px 0 16px;font-size:14px">학번 <b>' + esc(sid) + '</b>로 앞으로 로그인할 때 쓸 숫자 4자리를 정해 주세요.</p>' +
+      '<form id="pinForm" novalidate><div class="pin-row">' +
+      '<label class="field"><span class="field-label">새 PIN</span><input class="input" id="pin1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="숫자 4자리"></label>' +
+      '<label class="field"><span class="field-label">한 번 더</span><input class="input" id="pin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="똑같이 입력"></label>' +
+      '</div>' +
+      '<ul class="muted" style="font-size:13px;margin:0 0 14px;padding-left:18px;line-height:1.7"><li>0000, 1234처럼 쉬운 숫자는 쓸 수 없어요.</li><li>친구에게 알려 주지 마세요.</li><li>잊어버리면 인솔 선생님께 <b>PIN 초기화</b>를 부탁하세요.</li></ul>' +
+      '<div class="err" id="pinErr" role="alert"></div>' +
+      '<button class="btn block accent" id="pinBtn" type="submit">PIN 정하고 시작하기</button>' +
+      '<button class="btn block ghost" id="pinBack" type="button" style="margin-top:8px">학번 다시 입력</button>' +
+      '</form></section>';
+    document.getElementById('pinBack').addEventListener('click', function () { renderLogin(); });
+    document.getElementById('pinForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var p1 = document.getElementById('pin1').value.trim(), p2 = document.getElementById('pin2').value.trim();
+      var $err = document.getElementById('pinErr');
+      if (!/^[0-9]{4}$/.test(p1)) { $err.textContent = 'PIN은 숫자 4자리로 정해 주세요.'; return; }
+      if (p1 !== p2) { $err.textContent = '두 PIN이 서로 달라요. 다시 입력해 주세요.'; return; }
+      var btn = document.getElementById('pinBtn');
+      btn.disabled = true; btn.textContent = '저장 중…';
+      api('studentSetPin', { studentId: sid, pin: p1, pinConfirm: p2 }).then(function (r) {
+        toast('PIN을 정했어요. 다음부터는 학번과 이 PIN으로 로그인하세요.', 4000);
+        onLogin(r);
+      }).catch(function (e) {
+        $err.textContent = e.message || 'PIN을 저장하지 못했어요.';
+        btn.disabled = false; btn.textContent = 'PIN 정하고 시작하기';
       });
     });
   }
@@ -806,8 +865,8 @@ var BUT_API = (function () {
     var st = stateOf(S.day);
     var f = form(S.day);
     var html = '';
-    html += '<div class="me"><div><span class="label">기록하는 사람</span><br><strong>' + esc(S.student.displayName) + '</strong> <span class="muted" style="font-size:13px">(번호 ' + esc(S.student.studentId) + ')</span></div>' +
-      '<button class="btn ghost small" id="logout">로그아웃</button></div>';
+    html += meHeader();
+    if (S.mode === 'gallery') { $app.innerHTML = html + '<div id="gallery"></div>'; bindCommon(); renderGallery(); return; }
     html += '<nav class="tabs" role="tablist">' + PROG.days.map(function (x) {
       var s = stateOf(x.day);
       return '<button class="tab' + (s.state && s.state !== 'open' ? ' locked' : '') + '" role="tab" aria-selected="' + (x.day === S.day) + '" data-day="' + x.day + '">' +
@@ -858,9 +917,18 @@ var BUT_API = (function () {
     bindForm(d, f);
   }
 
+  function meHeader() {
+    return '<div class="me"><div><span class="label">기록하는 사람</span><br><strong>' + esc(S.student.displayName) + '</strong> <span class="muted" style="font-size:13px">(학번 ' + esc(S.student.studentId) + ')</span></div>' +
+      '<button class="btn ghost small" id="logout">로그아웃</button></div>' +
+      (S.share ? '<div class="modes" role="tablist"><button data-mode="mine" aria-selected="' + (S.mode !== 'gallery') + '">✏️ 내 기록</button><button data-mode="gallery" aria-selected="' + (S.mode === 'gallery') + '">👀 모두의 기록</button></div>' : '');
+  }
+
   function bindCommon() {
     document.getElementById('logout').addEventListener('click', function () {
       if (confirm('로그아웃할까요? 작성 중인 글은 이 기기에 임시저장되어 있어요.')) logout();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mode]'), function (b) {
+      b.addEventListener('click', function () { S.mode = b.dataset.mode; renderMain(); window.scrollTo(0, 0); });
     });
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
       b.addEventListener('click', function () { S.day = Number(b.dataset.day); S.view = 'form'; renderMain(); refreshProgram(); });
@@ -979,8 +1047,13 @@ var BUT_API = (function () {
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, cw, ch);
       ctx.drawImage(img, 0, 0, cw, ch);
+      // 공유 페이지용 작은 사진(긴 변 480px)
+      var tk = Math.min(1, 480 / Math.max(w, h));
+      var tv = document.createElement('canvas');
+      tv.width = Math.round(w * tk); tv.height = Math.round(h * tk);
+      tv.getContext('2d').drawImage(cv, 0, 0, tv.width, tv.height);
       if (img.close) img.close();
-      return { dataUrl: cv.toDataURL('image/jpeg', 0.86), width: cw, height: ch };
+      return { dataUrl: cv.toDataURL('image/jpeg', 0.86), thumb: tv.toDataURL('image/jpeg', 0.8), width: cw, height: ch };
     });
   }
 
@@ -1085,7 +1158,8 @@ var BUT_API = (function () {
       return api('uploadPhoto', {
         token: S.token, day: day, clientUploadId: p.clientUploadId,
         original: { base64: orig, mime: p.file.type || 'image/jpeg', name: p.file.name },
-        display: { base64: p.display.dataUrl, width: p.display.width, height: p.display.height }
+        display: { base64: p.display.dataUrl, width: p.display.width, height: p.display.height },
+        thumb: p.display.thumb ? { base64: p.display.thumb } : null
       }, { retries: 3 });
     }).then(function (r) { p.photoId = r.photoId; });
   }
@@ -1158,11 +1232,87 @@ var BUT_API = (function () {
       (next ? '<button class="btn block" id="nextDay" data-day="' + next.day + '">DAY ' + BUT_Program.pad2(next.day) + ' 미션 보기</button>' : '') + '</div></section>';
   }
 
+  // ------------------------------------------------------------ 모두의 기록 (친구들의 기록 보기)
+  S.gday = 0; S.gphotos = {};
+  function renderGallery() {
+    var $g = document.getElementById('gallery');
+    document.documentElement.style.setProperty('--day', S.gday ? dayInfo(S.gday).color : '#23303F');
+    $g.innerHTML = '<div class="gfilter">' + [0].concat(PROG.days.map(function (d) { return d.day; })).map(function (n) {
+      return '<button data-gday="' + n + '" aria-pressed="' + (S.gday === n) + '">' + (n ? 'DAY ' + BUT_Program.pad2(n) : '전체') + '</button>';
+    }).join('') + '</div><div id="gList"><p class="muted">불러오는 중…</p></div>';
+    Array.prototype.forEach.call($g.querySelectorAll('[data-gday]'), function (b) {
+      b.addEventListener('click', function () { S.gday = Number(b.dataset.gday); renderGallery(); });
+    });
+    api('galleryList', { token: S.token, day: S.gday || null }).then(function (r) {
+      var $l = document.getElementById('gList');
+      if (!$l) return;
+      if (!r.enabled) { $l.innerHTML = '<section class="card status-banner closed"><div>선생님이 지금은 <b>모두의 기록</b>을 닫아 두었어요.</div></section>'; return; }
+      if (!r.entries.length) { $l.innerHTML = '<p class="muted" style="text-align:center;padding:30px 0">아직 공유된 기록이 없어요.<br>먼저 오늘의 기록을 올려 볼까요?</p>'; return; }
+      S.gentries = r.entries;
+      $l.innerHTML = '<p class="muted" style="font-size:13px;margin:0 0 10px">' + r.entries.length + '개의 기록 · 카드를 누르면 자세히 볼 수 있어요</p><div class="ggrid">' + r.entries.map(function (e, i) {
+        var d = dayInfo(e.day);
+        return '<button class="gcard" data-gi="' + i + '"><div class="gimg">' + (e.photos[0] ? '<img data-gph="' + e.photos[0].id + '" alt="">' : '<span>글 기록</span>') + '</div>' +
+          '<div class="gbody"><b>' + esc(e.oneLine) + '</b><small style="color:' + d.color + '">DAY ' + BUT_Program.pad2(e.day) + '</small> <small>' + esc(e.displayName) + '</small>' +
+          (e.mine ? ' <span class="badge ok">내 기록</span>' : '') + '</div></button>';
+      }).join('') + '</div>';
+      Array.prototype.forEach.call($l.querySelectorAll('[data-gi]'), function (b) {
+        b.addEventListener('click', function () { openEntry(S.gentries[Number(b.dataset.gi)]); });
+      });
+      loadThumbs(r.entries.map(function (e) { return e.photos[0] && e.photos[0].id; }).filter(Boolean));
+    }).catch(function (e) { handleError(e); });
+  }
+
+  function paintThumb(id) {
+    Array.prototype.forEach.call(document.querySelectorAll('img[data-gph="' + id + '"]'), function (im) { im.src = S.gphotos[id]; });
+  }
+  function loadThumbs(ids) {
+    ids.forEach(function (id) { if (S.gphotos[id]) paintThumb(id); });
+    var need = ids.filter(function (id) { return !S.gphotos[id]; });
+    var chain = Promise.resolve();
+    for (var i = 0; i < need.length; i += 8) {
+      (function (chunk) {
+        chain = chain.then(function () {
+          if (!document.getElementById('gList')) return;
+          return api('galleryPhotos', { token: S.token, photoIds: chunk, size: 'thumb' }, { retries: 1 }).then(function (r) {
+            Object.keys(r.photos).forEach(function (k) { S.gphotos[k] = r.photos[k]; paintThumb(k); });
+          });
+        });
+      })(need.slice(i, i + 8));
+    }
+    chain.catch(function () { /* 사진은 다음에 다시 */ });
+  }
+
+  function openEntry(e) {
+    var d = dayInfo(e.day);
+    var o = document.createElement('div');
+    o.className = 'overlay';
+    o.innerHTML = '<div class="dialog entry" role="dialog" aria-modal="true">' +
+      '<div class="row-between"><span class="label" style="color:' + d.color + '">DAY ' + BUT_Program.pad2(e.day) + ' · ' + esc(d.theme) + '</span><button class="btn ghost small" data-close>닫기</button></div>' +
+      '<h3 style="margin:8px 0 2px">“' + esc(e.oneLine) + '”</h3><div class="muted" style="font-size:13px;margin-bottom:12px">' + esc(e.displayName) + ' · ' + esc(BUT_API.fmtTime(e.submittedAt)) + '</div>' +
+      e.photos.map(function (ph) { return '<figure><img data-big="' + ph.id + '" alt=""' + (S.gphotos[ph.id] ? ' src="' + S.gphotos[ph.id] + '"' : '') + '>' + (ph.caption ? '<figcaption>' + esc(ph.caption) + '</figcaption>' : '') + '</figure>'; }).join('') +
+      '<div class="question" style="margin:12px 0 8px"><span class="label">성찰 질문</span>' + esc(d.question) + '</div>' +
+      '<p class="etext">' + esc(e.reflection) + '</p><span class="label">소감문</span><p class="etext">' + esc(e.essay) + '</p></div>';
+    document.body.appendChild(o);
+    document.body.style.overflow = 'hidden';
+    function close() { o.remove(); document.body.style.overflow = ''; }
+    o.addEventListener('click', function (ev) { if (ev.target === o || ev.target.hasAttribute('data-close')) close(); });
+    // 큰 사진은 한 장씩
+    e.photos.reduce(function (p, ph) {
+      return p.then(function () {
+        if (!o.isConnected) return;
+        return api('galleryPhotos', { token: S.token, photoIds: [ph.id], size: 'display' }, { retries: 1 }).then(function (r) {
+          var im = o.querySelector('img[data-big="' + ph.id + '"]');
+          if (im && r.photos[ph.id]) im.src = r.photos[ph.id];
+        });
+      });
+    }, Promise.resolve()).catch(function () {});
+  }
+
   // ------------------------------------------------------------ 시작
   if (S.token && S.student) {
     $app.innerHTML = '<p class="muted">불러오는 중…</p>';
     api('myStatus', { token: S.token }).then(function (r) {
-      S.status = r.status; S.student = r.student;
+      S.status = r.status; S.student = r.student; S.share = !!r.share;
       applyProgram(r.program); lastRefresh = Date.now();
       S.day = pickDefaultDay(r.status, r.today);
       renderMain();

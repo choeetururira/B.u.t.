@@ -32,6 +32,7 @@ function createGasEnv(opts = {}) {
       },
       setFrozenRows: () => sheet,
       deleteRows: (start, n) => { cells.splice(start - 1, n); },
+      deleteRow: (r) => { cells.splice(r - 1, 1); },
       getRange: (r, c, nr = 1, nc = 1) => {
         const range = {
           setValues(vals) {

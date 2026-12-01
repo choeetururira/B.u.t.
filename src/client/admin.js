@@ -153,7 +153,7 @@
     A.subs.forEach(function (s) { students[s.studentId] = s.displayName; });
     var h = '<div class="filters">' +
       '<select class="select" id="fDay"><option value="">모든 날짜</option>' + PROG.days.map(function (d) { return '<option value="' + d.day + '"' + (String(f.day) === String(d.day) ? ' selected' : '') + '>DAY ' + pad2(d.day) + ' · ' + esc(d.theme) + '</option>'; }).join('') + '</select>' +
-      '<input class="input" id="fStu" placeholder="학생 번호" value="' + esc(f.studentId) + '" style="max-width:120px">' +
+      '<input class="input" id="fStu" placeholder="학번" value="' + esc(f.studentId) + '" style="max-width:120px">' +
       '<select class="select" id="fSt"><option value="">모든 상태</option><option value="pending"' + (f.status === 'pending' ? ' selected' : '') + '>검토 대기</option><option value="approved"' + (f.status === 'approved' ? ' selected' : '') + '>승인</option><option value="hold"' + (f.status === 'hold' ? ' selected' : '') + '>보류(결과물 제외)</option></select>' +
       '<button class="btn small" id="fGo">적용</button><button class="btn ghost small" id="fReset">초기화</button>' +
       '<span class="muted" style="align-self:center;font-size:13px">' + list.length + '건</span></div>';
@@ -325,24 +325,37 @@
   function viewStudents() {
     api('adminStudents').then(function (r) {
       A.students = r.students;
-      var h = '<section class="card panel"><h2>학생 관리 <span class="muted" style="font-size:13px;font-weight:400">실명은 관리자 화면에서만 보이고 결과물에는 ‘표시 이름’이 쓰입니다.</span></h2>' +
-        '<div class="row" style="margin-bottom:12px"><button class="btn small" id="gen">학생 번호 01~' + pad2(PROG.participants) + ' 생성(없는 번호만)</button>' +
-        '<button class="btn ghost small" id="showPin">PIN 보기</button><button class="btn ghost small" id="slips">PIN 배부 카드 · QR 안내문</button></div>' +
-        '<div class="table-wrap"><table><thead><tr><th>번호</th><th>표시 이름(결과물)</th><th>실명(선택)</th><th>PIN</th><th>사진 전시 동의</th><th>사용</th><th>선생님의 한마디 (성장 기록지)</th><th></th></tr></thead><tbody>' +
+      var pinCell = function (s) {
+        return s.pin
+          ? '<span class="badge ok">설정됨</span> <span class="mono pin" data-pin="' + esc(s.pin) + '">••••</span>'
+          : '<span class="badge warn">미설정</span> <small class="muted">첫 로그인 때 학생이 정함</small>';
+      };
+      var h = '<section class="card panel"><h2>학번 등록 <span class="muted" style="font-size:13px;font-weight:400">등록된 학번만 로그인할 수 있습니다. PIN은 학생이 첫 로그인 때 직접 정합니다.</span></h2>' +
+        '<label class="field"><span class="field-label">학번 목록 붙여넣기 <span class="hint">한 줄에 한 명 · <code>학번</code> 또는 <code>학번, 이름</code> 또는 <code>학번, 이름, 표시 이름</code> (엑셀에서 열을 복사해 붙여 넣어도 됩니다)</span></span>' +
+        '<textarea class="textarea" id="bulk" style="min-height:120px;font-family:ui-monospace,Menlo,monospace" placeholder="20301, 김벗\n20302, 이도쿄\n20315"></textarea></label>' +
+        '<div class="row"><button class="btn" id="bulkGo">학번 등록</button><span class="muted" id="bulkMsg" style="font-size:13px"></span></div></section>';
+      h += '<section class="card panel"><h2>학생 관리 <span class="muted" style="font-size:13px;font-weight:400">' + r.students.length + '명 · 실명은 관리자 화면에서만 보이고 결과물·모두의 기록에는 ‘표시 이름’이 쓰입니다.</span></h2>' +
+        '<div class="row" style="margin-bottom:12px"><button class="btn ghost small" id="showPin">PIN 보기</button><button class="btn ghost small" id="slips">접속 안내(QR) 인쇄</button></div>' +
+        '<div class="table-wrap"><table><thead><tr><th>학번</th><th>표시 이름(결과물·공유)</th><th>실명(선택)</th><th>PIN</th><th>사진 전시 동의</th><th>사용</th><th>선생님의 한마디 (성장 기록지)</th><th></th></tr></thead><tbody>' +
         r.students.map(function (s) {
           return '<tr data-sid="' + esc(s.studentId) + '"><td class="mono">' + esc(s.studentId) + '</td>' +
             '<td><input class="input" data-f="displayName" value="' + esc(s.displayName) + '" style="min-width:130px"></td>' +
             '<td><input class="input" data-f="name" value="' + esc(s.name) + '" style="min-width:90px"></td>' +
-            '<td><span class="mono pin" data-pin="' + esc(s.pin) + '">••••</span> <button class="btn ghost small" data-newpin>재발급</button></td>' +
+            '<td style="min-width:170px">' + pinCell(s) + (s.pin ? ' <button class="btn ghost small" data-resetpin>초기화</button>' : '') + '</td>' +
             '<td><input type="checkbox" data-f="exhibitConsent"' + (s.exhibitConsent ? ' checked' : '') + '></td>' +
             '<td><input type="checkbox" data-f="active"' + (s.active ? ' checked' : '') + '></td>' +
             '<td><textarea class="textarea" data-f="teacherComment" style="min-height:44px;min-width:240px">' + esc(s.teacherComment) + '</textarea></td>' +
-            '<td><button class="btn small" data-save>저장</button></td></tr>';
-        }).join('') + '</tbody></table></div>' +
-        '<div class="row" style="margin-top:14px"><input class="input" id="newId" placeholder="새 학생 번호" style="max-width:160px"><button class="btn small" id="addStu">학생 추가</button></div></section>';
+            '<td style="white-space:nowrap"><button class="btn small" data-save>저장</button> <button class="btn ghost small" data-del title="제출 기록이 없는 학생만 삭제">삭제</button></td></tr>';
+        }).join('') + '</tbody></table></div></section>';
       $view.innerHTML = h;
-      document.getElementById('gen').addEventListener('click', function () {
-        api('adminGenerateStudents', { count: PROG.participants, startAt: 1 }).then(function (x) { toast(x.created.length + '명 생성'); viewStudents(); }).catch(fail);
+      document.getElementById('bulkGo').addEventListener('click', function () {
+        var text = document.getElementById('bulk').value;
+        if (!text.trim()) { toast('학번을 붙여 넣어 주세요.'); return; }
+        api('adminBulkStudents', { text: text }).then(function (x) {
+          toast('새로 등록 ' + x.added + '명 · 정보 갱신 ' + x.updated + '명' + (x.invalid.length ? ' · 형식 오류 ' + x.invalid.length + '줄' : ''), 5000);
+          viewStudents();
+          if (x.invalid.length) setTimeout(function () { alert('학번 형식이 맞지 않아 건너뛴 줄:\n' + x.invalid.join('\n')); }, 300);
+        }).catch(fail);
       });
       document.getElementById('showPin').addEventListener('click', function () {
         document.querySelectorAll('.pin').forEach(function (p) { p.textContent = p.textContent === '••••' ? p.dataset.pin : '••••'; });
@@ -352,31 +365,28 @@
         show('outputs');
         setTimeout(function () { var b = document.querySelector('[data-out="guide"] [data-act="preview"]'); if (b) b.click(); }, 300);
       });
-      document.getElementById('addStu').addEventListener('click', function () {
-        var id = document.getElementById('newId').value.trim();
-        if (!id) return;
-        api('adminUpsertStudent', { student: { studentId: id } }).then(function () { viewStudents(); }).catch(fail);
-      });
       document.querySelectorAll('tr[data-sid]').forEach(function (tr) {
         var sid = tr.dataset.sid;
         tr.querySelector('[data-save]').addEventListener('click', function () {
           var st = { studentId: sid };
           tr.querySelectorAll('[data-f]').forEach(function (el) { st[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; });
-          api('adminUpsertStudent', { student: st }).then(function () { toast(sid + '번 저장됨'); }).catch(fail);
+          api('adminUpsertStudent', { student: st }).then(function () { toast(sid + ' 저장됨'); }).catch(fail);
         });
-        tr.querySelector('[data-newpin]').addEventListener('click', function () {
-          if (!confirm(sid + '번 학생의 PIN을 새로 발급할까요? 학생은 새 PIN으로 다시 로그인해야 합니다.')) return;
-          var pin = String(Math.floor(1000 + Math.random() * 9000));
-          api('adminUpsertStudent', { student: { studentId: sid, pin: pin } }).then(function () {
-            var p = tr.querySelector('.pin'); p.dataset.pin = pin; p.textContent = pin; toast('새 PIN: ' + pin);
-          }).catch(fail);
+        var rp = tr.querySelector('[data-resetpin]');
+        if (rp) rp.addEventListener('click', function () {
+          if (!confirm(sid + ' 학생의 PIN을 초기화할까요?\n학생은 학번만 입력해 로그인한 뒤 새 PIN을 직접 정합니다.')) return;
+          api('adminUpsertStudent', { student: { studentId: sid, pin: '' } }).then(function () { toast(sid + ' PIN 초기화됨 — 학생이 다시 정하면 됩니다.'); viewStudents(); }).catch(fail);
+        });
+        tr.querySelector('[data-del]').addEventListener('click', function () {
+          if (!confirm(sid + ' 학생을 명단에서 삭제할까요?')) return;
+          api('adminDeleteStudent', { studentId: sid }).then(function () { toast(sid + ' 삭제됨'); viewStudents(); }).catch(fail);
         });
       });
     }).catch(fail);
   }
 
   // ============================================================ 결과물
-  var EXTRA = [{ key: 'guide', label: '접속 안내(QR) + PIN 배부 카드 A4' }];
+  var EXTRA = [{ key: 'guide', label: '접속 안내(QR) + 학생별 안내 카드 A4' }];
   function photoMax(key) { return /^day|^topic/.test(key) ? 2000 : 1200; }
 
   function viewOutputs() {
@@ -419,7 +429,7 @@
   function buildDoc(key) {
     if (key === 'guide') {
       var url = document.getElementById('appUrl').value.trim() || location.href.split('?')[0];
-      var stu = (A.students || []).filter(function (s) { return s.active; }).map(function (s) { return { studentId: s.studentId, displayName: s.displayName, pin: s.pin }; });
+      var stu = (A.students || []).filter(function (s) { return s.active; }).map(function (s) { return { studentId: s.studentId, displayName: s.displayName }; });
       return Promise.resolve({ doc: L.accessGuide(url, stu), key: key });
     }
     return dataset().then(function (ds) {
@@ -618,6 +628,10 @@
         '<div class="kv"><span>제출 가능 날짜</span><select class="select" id="openMode" style="max-width:360px"><option value="all"' + (st.openMode === 'all' ? ' selected' : '') + '>모든 DAY 항상 제출 가능 (테스트·사후 제출)</option><option value="byDate"' + (st.openMode === 'byDate' ? ' selected' : '') + '>해당 날짜(도쿄 시각)부터 제출 가능</option></select>' +
         PROG.days.map(function (d) { return '<span>DAY ' + pad2(d.day) + ' 마감</span><label class="row" style="gap:6px"><input type="checkbox" data-lock="' + d.day + '"' + (st.locks[d.day] ? ' checked' : '') + '> 제출 마감 (학생 수정 불가, 교사 편집은 가능)</label>'; }).join('') +
         '</div><div class="row" style="margin-top:14px"><button class="btn" id="saveSet">저장</button></div></section>';
+      h += '<section class="card panel"><h2>모두의 기록 (학생 공유 페이지)</h2><p class="muted" style="font-size:14px;margin-top:-4px">로그인한 학생들이 서로의 기록(사진·한 줄·성찰·소감문)을 볼 수 있는 페이지입니다. 학번은 보이지 않고 표시 이름만 보입니다. 사진 전시 비동의 학생은 글만, <b>보류</b>한 기록은 보이지 않습니다.</p>' +
+        '<div class="row"><select class="select" id="shareMode" style="max-width:340px">' +
+        [['all', '보류를 뺀 모든 기록 공개 (제출 즉시)'], ['approved', '선생님이 승인한 기록만 공개'], ['off', '공유 페이지 닫기']].map(function (o) { return '<option value="' + o[0] + '"' + (st.shareMode === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+        '</select><button class="btn" id="saveShare">저장</button></div></section>';
       h += '<section class="card panel"><h2>학생 접속 주소</h2><div class="kv"><span>주소</span><span class="mono">' + esc(st.appUrl || '(배포 후 표시)') + '</span><span>관리자 주소</span><span class="mono">' + esc((st.appUrl || '') + '?page=admin') + '</span></div>' +
         (st.appUrl ? '<div style="width:160px;margin-top:12px">' + RH.qrSvg(st.appUrl) + '</div>' : '') + '</section>';
       h += '<section class="card panel danger"><h2 style="color:var(--accent)">가상(테스트) 데이터 삭제</h2><p class="muted" style="font-size:14px;margin-top:-4px">실제 학생 사용 전에 테스트 제출물·사진을 모두 지웁니다. 사진 파일은 Drive 휴지통으로 이동합니다(30일 후 영구 삭제).</p>' +
@@ -628,6 +642,9 @@
         var locks = {};
         document.querySelectorAll('[data-lock]').forEach(function (c) { locks[c.dataset.lock] = c.checked; });
         api('adminSettings', { set: { openMode: document.getElementById('openMode').value, locks: locks } }).then(function () { toast('저장했습니다.'); }).catch(fail);
+      });
+      document.getElementById('saveShare').addEventListener('click', function () {
+        api('adminSettings', { set: { shareMode: document.getElementById('shareMode').value } }).then(function () { toast('저장했습니다. 학생 화면에 바로 반영됩니다.'); }).catch(fail);
       });
       document.getElementById('purge').addEventListener('click', function () {
         var c = document.getElementById('purgeConfirm').value.trim();

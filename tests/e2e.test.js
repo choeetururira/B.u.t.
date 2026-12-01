@@ -218,3 +218,50 @@ test('휴대폰 관리자 화면에서 미션 문구 수정 → 학생 화면·�
   await sctx.close();
   assert.deepEqual(errors, []);
 });
+
+test('학번 등록 → 학생 첫 로그인 PIN 설정 → 모두의 기록 보기', { timeout: 120000 }, async () => {
+  srv.svc.api('adminBulkStudents', { token: srv.svc.api('adminLogin', { password: 'e2e-admin-pass' }).data.token, text: '20305, 박송호' });
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  const page = await ctx.newPage();
+  watch(page);
+  await page.goto(base);
+  await page.fill('#sid', '20305');
+  await page.check('#agree');
+  await page.click('#loginBtn'); // PIN 비워 둠
+  await page.waitForSelector('#pin1');
+  await page.fill('#pin1', '1234');
+  await page.fill('#pin2', '1234');
+  await page.click('#pinBtn');
+  await page.waitForFunction(() => /쉬운/.test(document.getElementById('pinErr').textContent));
+  await page.fill('#pin1', '5831');
+  await page.fill('#pin2', '5831');
+  await page.click('#pinBtn');
+  await page.waitForSelector('.modes');
+  assert.match(await page.textContent('.me'), /학번 20305/);
+  assert.equal(srv.storage.table('Students').all().find((s) => s.studentId === '20305').pin, '5831');
+
+  // 모두의 기록: 앞 테스트에서 05번이 제출한 기록이 보임
+  await page.click('[data-mode="gallery"]');
+  await page.waitForSelector('.gcard');
+  const cards = await page.$$eval('.gcard', (els) => els.length);
+  assert.ok(cards >= 1);
+  await page.waitForFunction(() => [...document.querySelectorAll('.gcard img')].every((i) => i.src.startsWith('data:')));
+  await page.click('.gcard');
+  await page.waitForSelector('.dialog.entry');
+  await page.waitForFunction(() => document.querySelector('.dialog.entry img[data-big]') && document.querySelector('.dialog.entry img[data-big]').src.startsWith('data:'));
+  assert.match(await page.textContent('.dialog.entry'), /소감문/);
+  await page.screenshot({ path: path.join(__dirname, '../output/e2e-gallery-detail.png') }).catch(() => {});
+  await page.click('[data-close]');
+  await page.screenshot({ path: path.join(__dirname, '../output/e2e-gallery.png'), fullPage: true }).catch(() => {});
+
+  // 로그아웃 → 다시 로그인(정한 PIN)
+  page.once('dialog', (d) => d.accept());
+  await page.click('#logout');
+  await page.fill('#sid', '20305');
+  await page.fill('#pin', '5831');
+  await page.check('#agree');
+  await page.click('#loginBtn');
+  await page.waitForSelector('.modes');
+  await ctx.close();
+  assert.deepEqual(errors, []);
+});

@@ -91,3 +91,21 @@ test('doGet은 학생/관리자 HTML, doPost는 JSON API', () => {
   const bad = JSON.parse(g.ctx.doPost({ postData: { contents: 'not json' } }).getContent());
   assert.equal(bad.ok, false);
 });
+
+test('업데이트 호환: 예전 Photos 시트에 thumbFileId 머리글 추가, 학번 등록·삭제', () => {
+  const { g, pw, ok } = setupGas();
+  const book = g.books.get(g.props.SPREADSHEET_ID);
+  // 예전 버전처럼 마지막 열 머리글을 비워 둔다
+  const photos = book.getSheetByName('Photos');
+  const n = photos.getRange(1, 1, 1, 17).getValues()[0].length;
+  photos.getRange(1, 17, 1, 1).setValues([['']]);
+  const admin = ok('adminLogin', { password: pw }).token;
+  ok('adminBulkStudents', { token: admin, text: '20301, 김벗\n20302' });
+  const tok = ok('studentSetPin', { studentId: '20301', pin: '5831', pinConfirm: '5831' }).token;
+  ok('uploadPhoto', { token: tok, day: 1, clientUploadId: 'x', original: { base64: TINY_JPEG, mime: 'image/jpeg' }, display: { base64: TINY_JPEG, width: 1, height: 1 }, thumb: { base64: TINY_JPEG } });
+  assert.equal(photos.getRange(1, 17, 1, 1).getValues()[0][0], 'thumbFileId');
+  assert.equal(n, 17);
+  ok('adminDeleteStudent', { token: admin, studentId: '20302' });
+  assert.ok(!ok('adminStudents', { token: admin }).students.some((s) => s.studentId === '20302'));
+  assert.equal(ok('studentLogin', { studentId: '20301', pin: '5831' }).student.studentId, '20301');
+});

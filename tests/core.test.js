@@ -194,3 +194,71 @@ test('문구 편집: 관리자가 고친 미션이 학생 화면·결과물 데�
   // 학생 토큰으로는 수정 불가
   assert.equal(env.call('adminSettings', { token: tok, set: { program: {} } }).error.code, 'AUTH');
 });
+
+test('학번 등록 → 첫 로그인 PIN 직접 설정 → 초기화 → 삭제', () => {
+  const env = makeService({ students: 0 });
+  const admin = env.ok('adminLogin', { password: 'admin-pass-1234' }).token;
+  const b = env.ok('adminBulkStudents', { token: admin, text: '20301, 김벗\n20302\t이도쿄\t도쿄 탐험가\n20303\n잘못된 학번!!\n' });
+  assert.equal(b.added, 3);
+  assert.deepEqual(b.invalid, ['잘못된 학번!!']);
+  assert.equal(env.ok('adminBulkStudents', { token: admin, text: '20301, 김벗2' }).updated, 1);
+  // 등록 안 된 학번
+  assert.equal(env.call('studentLogin', { studentId: '29999', pin: '' }).error.code, 'AUTH');
+  // 첫 로그인: PIN 없이 → needPin
+  const first = env.ok('studentLogin', { studentId: '20301', pin: '' });
+  assert.equal(first.needPin, true);
+  assert.equal(first.token, undefined, 'PIN을 정하기 전에는 토큰 없음');
+  // 약한 PIN · 불일치 · 형식
+  assert.match(env.call('studentSetPin', { studentId: '20301', pin: '1234', pinConfirm: '1234' }).error.message, /쉬운/);
+  assert.match(env.call('studentSetPin', { studentId: '20301', pin: '0000', pinConfirm: '0000' }).error.message, /쉬운/);
+  assert.match(env.call('studentSetPin', { studentId: '20301', pin: '5831', pinConfirm: '5832' }).error.message, /다릅니다/);
+  assert.equal(env.call('studentSetPin', { studentId: '20301', pin: '58', pinConfirm: '58' }).error.code, 'VALIDATION');
+  const set = env.ok('studentSetPin', { studentId: '20301', pin: '5831', pinConfirm: '5831' });
+  assert.ok(set.token);
+  // 이미 정한 PIN을 남이 덮어쓸 수 없음
+  assert.equal(env.call('studentSetPin', { studentId: '20301', pin: '7777', pinConfirm: '7777' }).error.code, 'VALIDATION');
+  assert.equal(env.call('studentSetPin', { studentId: '20301', pin: '9152', pinConfirm: '9152' }).error.code, 'AUTH');
+  assert.equal(env.call('studentLogin', { studentId: '20301', pin: '' }).error.code, 'VALIDATION');
+  assert.ok(env.ok('studentLogin', { studentId: '20301', pin: '5831' }).token);
+  // 교사 초기화 → 다시 needPin
+  env.ok('adminUpsertStudent', { token: admin, student: { studentId: '20301', pin: '' } });
+  assert.equal(env.ok('studentLogin', { studentId: '20301', pin: '5831' }).needPin, true);
+  // 삭제: 제출 기록 없으면 가능
+  env.ok('adminDeleteStudent', { token: admin, studentId: '20303' });
+  assert.equal(env.storage.table('Students').all().length, 2);
+});
+
+test('모두의 기록: 공유 범위·보류·사진 비동의·학번 비노출', () => {
+  const env = makeService();
+  const admin = env.ok('adminLogin', { password: 'admin-pass-1234' }).token;
+  const t1 = login(env, '01'), t2 = login(env, '02'), t3 = login(env, '03');
+  const ids = {};
+  for (const [id, t] of [['01', t1], ['02', t2], ['03', t3]]) {
+    const ph = env.ok('uploadPhoto', { token: t, day: 1, clientUploadId: 'u' + id, original: { base64: require('./helpers.js').TINY_JPEG, mime: 'image/jpeg' }, display: { base64: require('./helpers.js').TINY_JPEG, width: 1, height: 1 }, thumb: { base64: require('./helpers.js').TINY_JPEG } }).photoId;
+    ids[id] = ph;
+    env.ok('submit', { token: t, day: 1, ...sampleSubmission({ oneLine: id + '번의 한 줄' }), photos: [{ photoId: ph }] });
+  }
+  const subs = env.ok('adminSubmissions', { token: admin }).submissions;
+  env.ok('adminUpdateSubmission', { token: admin, submissionId: subs.find((s) => s.studentId === '02').submissionId, patch: { reviewStatus: 'hold' } });
+  env.ok('adminUpdateSubmission', { token: admin, submissionId: subs.find((s) => s.studentId === '01').submissionId, patch: { reviewStatus: 'approved', editedOneLine: '다듬은 한 줄' } });
+  env.ok('adminUpsertStudent', { token: admin, student: { studentId: '03', exhibitConsent: false } });
+
+  const g = env.ok('galleryList', { token: t3 });
+  assert.equal(g.enabled, true);
+  assert.equal(g.entries.length, 2, '보류(02) 제외');
+  assert.ok(!JSON.stringify(g).includes('"studentId"'), '학번은 내려가지 않음');
+  const mine = g.entries.find((e) => e.mine);
+  assert.equal(mine.photos.length, 0, '사진 비동의 학생은 글만');
+  assert.equal(g.entries.find((e) => !e.mine).oneLine, '다듬은 한 줄', '교사 수정본이 보임');
+  // 사진: 공유 대상만
+  assert.ok(env.ok('galleryPhotos', { token: t3, photoIds: [ids['01']] }).photos[ids['01']]);
+  assert.deepEqual(env.ok('galleryPhotos', { token: t3, photoIds: [ids['02'], ids['03']] }).photos, {});
+  // 승인만 공개
+  env.ok('adminSettings', { token: admin, set: { shareMode: 'approved' } });
+  assert.equal(env.ok('galleryList', { token: t3 }).entries.length, 1);
+  // 닫기
+  env.ok('adminSettings', { token: admin, set: { shareMode: 'off' } });
+  assert.equal(env.ok('galleryList', { token: t3 }).enabled, false);
+  assert.equal(env.ok('myStatus', { token: t3 }).share, false);
+  assert.equal(env.call('galleryList', { token: 'x' }).error.code, 'AUTH');
+});
