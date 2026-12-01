@@ -262,3 +262,13 @@ test('모두의 기록: 공유 범위·보류·사진 비동의·학번 비노�
   assert.equal(env.ok('myStatus', { token: t3 }).share, false);
   assert.equal(env.call('galleryList', { token: 'x' }).error.code, 'AUTH');
 });
+
+test('사진은 하루 1장: 2장 제출은 서버에서 거부', () => {
+  const env = makeService();
+  const tok = login(env, '01');
+  const a = upload(env.ok, tok, 1), b = upload(env.ok, tok, 1);
+  const r = env.call('submit', { token: tok, day: 1, ...sampleSubmission(), photos: [{ photoId: a }, { photoId: b }] });
+  assert.equal(r.error.code, 'VALIDATION');
+  assert.match(r.error.extra.fields.photos, /최대 1장/);
+  assert.equal(env.ok('submit', { token: tok, day: 1, ...sampleSubmission(), photos: [{ photoId: a }] }).status, 'created');
+});

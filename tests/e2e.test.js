@@ -1,6 +1,6 @@
 /*
  * 브라우저 종단 테스트 (Playwright, iPhone 13 화면)
- * 학생: 로그인 → 검증 오류 → 사진 3장(휴대폰 원본 크기 포함) → 제출 버튼 연타 → 영수증 → 수정 제출(2회차) → 임시저장 복원
+ * 학생: 로그인 → 검증 오류 → 사진 여러 장 골라도 1장만(휴대폰 원본 크기) → 제출 버튼 연타 → 영수증 → 사진 바꿔 수정 제출(2회차) → 임시저장 복원
  * 관리자: 로그인 → 현황 → 편집 저장 → 결과물 미리보기 · PPTX/HTML 내려받기
  */
 const test = require('node:test');
@@ -58,9 +58,12 @@ test('학생: 로그인 → 제출 → 중복 방지 → 수정 제출 → 임�
   assert.match(await page.textContent('[data-err="photos"]'), /사진/);
   assert.match(await page.textContent('[data-err="essay"]'), /100자/);
 
-  // 사진 3장 (하나는 4032px 휴대폰 원본 크기)
-  await page.setInputFiles('#file', ['day1_01.jpg', 'day1_02.jpg', 'day1_99_big.jpg'].map((f) => path.join(PHOTO_DIR, f)));
-  await page.waitForFunction(() => document.querySelectorAll('.ph img').length === 3);
+  // 하루 1장: 사진 선택창이 한 장만 고르게 열림 (4032px 휴대폰 원본 크기)
+  assert.equal(await page.$eval('#file', (i) => i.multiple), false);
+  await page.setInputFiles('#file', path.join(PHOTO_DIR, 'day1_99_big.jpg'));
+  await page.waitForFunction(() => document.querySelectorAll('.ph img').length === 1);
+  assert.equal(await page.$('#addPh'), null, '1장을 고르면 추가 버튼이 사라짐');
+  assert.ok(await page.$('#replacePh'));
   await page.fill('[data-cap="0"]', '시부야 교차로');
   await page.selectOption('[data-mis="0"]', '1');
   await page.fill('#reflection', '일본은 조용한 나라라고만 생각했는데 시부야는 생각보다 훨씬 활기차고 다양한 사람들로 가득했다.');
@@ -75,7 +78,7 @@ test('학생: 로그인 → 제출 → 중복 방지 → 수정 제출 → 임�
   let subs = srv.storage.table('Submissions').all().filter((s) => s.studentId === '05');
   assert.equal(subs.length, 1, '연타해도 제출은 1건');
   const photos = srv.storage.table('Photos').all().filter((p) => p.studentId === '05');
-  assert.equal(photos.length, 3);
+  assert.equal(photos.length, 1);
   const big = photos.find((p) => p.originalName === 'day1_99_big.jpg');
   assert.equal(big.bytes, fs.statSync(path.join(PHOTO_DIR, 'day1_99_big.jpg')).size, '원본 바이트 그대로 저장');
   assert.ok(Math.max(big.width, big.height) <= 2000, '출력용 사본은 2000px 이하');
@@ -84,9 +87,12 @@ test('학생: 로그인 → 제출 → 중복 방지 → 수정 제출 → 임�
 
   // 수정 제출: 이전 사진 유지, 1장 삭제, 한 줄 변경 → 확인 대화상자 → 2회차
   await page.click('#editAgain');
-  await page.waitForFunction(() => document.querySelectorAll('.ph img').length === 3);
+  await page.waitForFunction(() => document.querySelectorAll('.ph img').length === 1);
   assert.equal(await page.inputValue('#oneLine'), '낯선 도시에서 발견한 익숙함');
-  await page.click('[data-rm="2"]');
+  // 다른 사진으로 바꾸기
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#replacePh')]);
+  await chooser.setFiles(path.join(PHOTO_DIR, 'day1_03.jpg'));
+  await page.waitForFunction(() => document.querySelectorAll('.ph img').length === 1 && !document.querySelector('.ph .st'));
   await page.fill('#oneLine', '다르지만 닮은 거리');
   await page.click('#submitBtn');
   await page.waitForSelector('.dialog [data-a="1"]');
@@ -95,7 +101,9 @@ test('학생: 로그인 → 제출 → 중복 방지 → 수정 제출 → 임�
   assert.match(await page.textContent('#doneCard'), /2회차/);
   subs = srv.storage.table('Submissions').all().filter((s) => s.studentId === '05');
   assert.equal(subs.filter((s) => s.status === 'current').length, 1);
-  assert.equal(subs.find((s) => s.status === 'current').photoIds.length, 2);
+  const cur5 = subs.find((s) => s.status === 'current');
+  assert.equal(cur5.photoIds.length, 1);
+  assert.equal(srv.storage.table('Photos').all().find((p) => p.photoId === cur5.photoIds[0]).originalName, 'day1_03.jpg', '바꾼 사진으로 제출됨');
   assert.equal(subs.find((s) => s.status === 'current').oneLine, '다르지만 닮은 거리');
 
   // DAY 2 임시저장 → 새로고침 후 복원

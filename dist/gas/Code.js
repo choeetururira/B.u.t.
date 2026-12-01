@@ -21,7 +21,7 @@ var BUT_Program = (function () {
     // 제출 규칙
     rules: {
       minPhotos: 1,
-      maxPhotos: 3,
+      maxPhotos: 1, // 하루 사진 1장
       maxOriginalBytes: 20 * 1024 * 1024, // 원본 1장 최대 20MB
       maxDisplayBytes: 4 * 1024 * 1024,
       displayMaxEdge: 2000, // 출력용 사본 긴 변 픽셀

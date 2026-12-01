@@ -2596,7 +2596,7 @@ var BUT_Program = (function () {
     // 제출 규칙
     rules: {
       minPhotos: 1,
-      maxPhotos: 3,
+      maxPhotos: 1, // 하루 사진 1장
       maxOriginalBytes: 20 * 1024 * 1024, // 원본 1장 최대 20MB
       maxDisplayBytes: 4 * 1024 * 1024,
       displayMaxEdge: 2000, // 출력용 사본 긴 변 픽셀
@@ -3569,7 +3569,7 @@ var BUT_Layout = (function () {
     var steps = [
       ['1', '학번 입력 → 처음이면 PIN 4자리를 직접 정하기'],
       ['2', '오늘 날짜(DAY)의 미션과 성찰 질문 확인'],
-      ['3', '사진 1~3장, 성찰 답변, 소감문, 한 줄 기록 작성'],
+      ['3', '사진 1장, 성찰 답변, 소감문, 한 줄 기록 작성'],
       ['4', '제출 완료 확인 · ‘모두의 기록’에서 친구들의 기록 보기']
     ];
     steps.forEach(function (st, i) {

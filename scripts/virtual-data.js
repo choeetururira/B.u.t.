@@ -1,6 +1,6 @@
 /*
  * 가상 학생 20명의 4일치 기록 생성기 (개인정보 없음, 재현 가능한 난수)
- * 경계 사례 포함: 최대 길이 소감문, 이모지, 줄바꿈, 최소 길이 답변, 사진 1~3장, 큰 원본 사진
+ * 경계 사례 포함: 최대 길이 소감문, 이모지, 줄바꿈, 최소 길이 답변, 사진 1장(하루), 큰 원본 사진
  */
 function rng(seed) {
   let s = seed >>> 0;
@@ -78,7 +78,8 @@ function buildVirtualSubmissions(photoNames, opts = {}) {
       if (s === 8 && day === 2) reflection = '안내판이 그림으로 되어 있어 누구나 쉽게 길을 찾았다.'; // 30자 근처
       if (s === 9) oneLine = EMOJI_LINES[day % 2];
       if (s === 10 && day === 3) oneLine = '말보다 먼저 통한 마음, 그게 바로 벗이었다'; // 30자 경계
-      const nPhotos = 1 + Math.floor(r() * 3);
+      const nPhotos = 1; // 하루 사진 1장 규칙
+      r(); // 난수 순서 유지
       const dayPhotos = photoNames.filter((n) => n.startsWith('day' + day + '_') && !n.includes('_big'));
       const photos = [];
       for (let k = 0; k < nPhotos; k++) photos.push(dayPhotos[(s * 3 + k * 7 + day) % dayPhotos.length]);

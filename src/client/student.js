@@ -8,6 +8,7 @@
   var api = BUT_API.call, esc = BUT_API.esc, store = BUT_API.store, toast = BUT_API.toast;
   var $app = document.getElementById('app');
   var $file = document.getElementById('file');
+  $file.multiple = R.maxPhotos > 1;
 
   var S = {
     token: store.get('but.token'),
@@ -260,13 +261,15 @@
     var h = '<section class="card form" id="formCard">';
     h += '<h3><span class="label" style="color:var(--day)">STEP 2</span> 오늘의 기록' + (f.editing ? ' <span class="badge warn">수정 중 · ' + (st.revision + 1) + '회차</span>' : '') + '</h3>';
 
-    h += '<div class="field" id="f-photos"><div class="field-label">사진 <span class="hint">1~3장 · 미션 장면을 담아 주세요</span></div>' +
+    h += '<div class="field" id="f-photos"><div class="field-label">사진 <span class="hint">' + (R.maxPhotos === 1 ? '하루 1장 · 오늘을 가장 잘 보여 주는 장면' : R.minPhotos + '~' + R.maxPhotos + '장 · 미션 장면을 담아 주세요') + '</span></div>' +
       '<div class="photos">' + f.photos.map(function (p, i) {
         return '<div class="ph"><img src="' + esc(p.preview) + '" alt="사진 ' + (i + 1) + '">' +
           '<button class="rm" type="button" data-rm="' + i + '" aria-label="사진 ' + (i + 1) + ' 삭제">×</button>' +
           (p.photoId ? '<span class="st">' + (p.kept ? '이전 사진' : '업로드 완료') + '</span>' : '') + '</div>';
       }).join('') +
-      (f.photos.length < R.maxPhotos ? '<button type="button" class="add-ph" id="addPh"><span><b>+</b>사진 추가<br>(' + f.photos.length + '/' + R.maxPhotos + ')</span></button>' : '') +
+      (f.photos.length < R.maxPhotos
+        ? '<button type="button" class="add-ph" id="addPh"><span><b>+</b>' + (R.maxPhotos === 1 ? '사진 선택' : '사진 추가<br>(' + f.photos.length + '/' + R.maxPhotos + ')') + '</span></button>'
+        : (R.maxPhotos === 1 ? '<button type="button" class="add-ph" id="replacePh"><span><b>↻</b>다른 사진으로<br>바꾸기</span></button>' : '')) +
       '</div>' +
       (f.photos.length ? '<div class="ph-meta">' + f.photos.map(function (p, i) {
         return '<div class="row"><img src="' + esc(p.preview) + '" alt=""><input class="input" data-cap="' + i + '" maxlength="' + R.captionMax + '" placeholder="사진 설명 (선택)" value="' + esc(p.caption || '') + '">' +
@@ -301,7 +304,9 @@
 
   function bindForm(d, f) {
     var add = document.getElementById('addPh');
-    if (add) add.addEventListener('click', function () { $file.value = ''; $file.click(); });
+    if (add) add.addEventListener('click', function () { $file.value = ''; S.replacing = false; $file.click(); });
+    var rep = document.getElementById('replacePh');
+    if (rep) rep.addEventListener('click', function () { $file.value = ''; S.replacing = true; $file.click(); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-rm]'), function (b) {
       b.addEventListener('click', function () { f.photos.splice(Number(b.dataset.rm), 1); renderMain(); });
     });
@@ -376,8 +381,9 @@
   $file.addEventListener('change', function () {
     var f = form(S.day);
     var files = Array.prototype.slice.call($file.files || []);
+    if (S.replacing && files.length) { f.photos = []; S.replacing = false; }
     var room = R.maxPhotos - f.photos.length;
-    if (files.length > room) toast('사진은 최대 ' + R.maxPhotos + '장까지예요. 앞의 ' + room + '장만 추가했어요.');
+    if (files.length > room) toast(R.maxPhotos === 1 ? '사진은 하루에 1장만 올릴 수 있어요. 첫 번째 사진만 골랐어요.' : '사진은 최대 ' + R.maxPhotos + '장까지예요. 앞의 ' + room + '장만 추가했어요.');
     files = files.slice(0, room);
     var jobs = files.map(function (file) {
       if (file.size > R.maxOriginalBytes) { toast('20MB가 넘는 사진은 올릴 수 없어요: ' + file.name, 4000); return null; }
@@ -400,7 +406,8 @@
       f.reflection = sub.reflection; f.essay = sub.essay; f.oneLine = sub.oneLine;
       f.editing = true; f.clientSubmissionId = null;
       f.photos = [];
-      return sub.photos.reduce(function (p, ph) {
+      if (sub.photos.length > R.maxPhotos) toast('사진은 하루 ' + R.maxPhotos + '장만 올릴 수 있어요. 첫 사진만 남겼어요.', 4000);
+      return sub.photos.slice(0, R.maxPhotos).reduce(function (p, ph) {
         return p.then(function () {
           return api('myPhoto', { token: S.token, photoId: ph.photoId }).then(function (x) {
             f.photos.push({ photoId: ph.photoId, kept: true, preview: x.dataUrl, caption: ph.caption, mission: ph.mission });
