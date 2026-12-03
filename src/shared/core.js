@@ -450,6 +450,19 @@ var BUT_Core = (function () {
     }
 
     // ============================================================ 관리자 API
+    // 교사 테스트 계정(8888 등)
+    function isTest(id) { return (program.testStudentIds || []).indexOf(String(id)) >= 0; }
+    function ensureTestStudents() {
+      var ids = (program.testStudentIds || []).filter(function (id) { return !findStudent(id); });
+      if (!ids.length) return;
+      S.lock(function () {
+        ids.forEach(function (id) {
+          if (findStudent(id)) return;
+          T('Students').insert({ studentId: id, pin: '', name: '교사 테스트', displayName: '교사 테스트', group: '', exhibitConsent: true, teacherComment: '', active: true, createdAt: iso() });
+        });
+      });
+    }
+
     function adminLogin(p) {
       rateCheck('admin');
       if (!checkAdminPassword(str(p.password).trim())) {
@@ -459,6 +472,7 @@ var BUT_Core = (function () {
       }
       rateClear('admin');
       log('admin', 'login', '');
+      ensureTestStudents();
       return { token: makeToken('a', 'admin', R.adminTokenHours) };
     }
 
@@ -476,6 +490,7 @@ var BUT_Core = (function () {
       requireAdmin(p.token);
       var students = T('Students').all();
       var subs = T('Submissions').all().filter(function (s) { return s.status === 'current'; });
+      var realSubs = subs.filter(function (s) { return !isTest(s.studentId); });
       var cells = {};
       subs.forEach(function (s) {
         cells[s.studentId] = cells[s.studentId] || {};
@@ -486,14 +501,14 @@ var BUT_Core = (function () {
         };
       });
       var perDay = program.days.map(function (d) {
-        var n = subs.filter(function (s) { return s.day === d.day; }).length;
+        var n = realSubs.filter(function (s) { return s.day === d.day; }).length;
         return { day: d.day, submitted: n, state: dayState(d.day) };
       });
       return {
         students: students.map(function (s) {
-          return { studentId: s.studentId, displayName: s.displayName || defaultDisplayName(s.studentId), name: s.name, active: s.active, exhibitConsent: s.exhibitConsent };
+          return { test: isTest(s.studentId), studentId: s.studentId, displayName: s.displayName || defaultDisplayName(s.studentId), name: s.name, active: s.active, exhibitConsent: s.exhibitConsent };
         }),
-        cells: cells, perDay: perDay, totalStudents: students.filter(function (s) { return s.active; }).length,
+        cells: cells, perDay: perDay, totalStudents: students.filter(function (s) { return s.active && !isTest(s.studentId); }).length,
         settings: { locks: locks(), openMode: openMode(), heroes: getSetting('heroes', {}) || {} }
       };
     }
@@ -706,6 +721,8 @@ var BUT_Core = (function () {
       var list = sharedEntries();
       if (!list) return { enabled: false, entries: [] };
       if (p.day) list = list.filter(function (e) { return e.day === Number(p.day); });
+      // 교사 테스트 기록은 테스트 계정 본인에게만 보임
+      list = list.filter(function (e) { return !isTest(e.studentId) || e.studentId === me.studentId; });
       list.sort(function (a, b) { return a.submittedAt < b.submittedAt ? 1 : -1; });
       return {
         enabled: true,
@@ -752,7 +769,7 @@ var BUT_Core = (function () {
     // 결과물 레이아웃이 사용하는 데이터 묶음 (실명 제외)
     function buildDataset(approvedOnly) {
       var pmap = photosById();
-      var students = T('Students').all().filter(function (s) { return s.active; });
+      var students = T('Students').all().filter(function (s) { return s.active && !isTest(s.studentId); });
       var smap = {};
       students.forEach(function (s) { smap[s.studentId] = s; });
       var entries = [];

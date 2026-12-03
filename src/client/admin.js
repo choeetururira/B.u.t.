@@ -115,7 +115,7 @@
         PROG.days.map(function (d) { return '<th style="color:' + d.color + '">DAY ' + pad2(d.day) + '</th>'; }).join('') + '<th>합계</th></tr></thead><tbody>';
       o.students.forEach(function (s) {
         var cnt = 0;
-        h += '<tr' + (s.active ? '' : ' style="opacity:.45"') + '><td class="mono">' + esc(s.studentId) + '</td><td>' + esc(s.displayName) + (s.name ? ' <span class="muted" style="font-size:12px">' + esc(s.name) + '</span>' : '') + (s.exhibitConsent === false ? ' <span class="badge warn">사진 비공개</span>' : '') + '</td>';
+        h += '<tr' + (s.active ? '' : ' style="opacity:.45"') + '><td class="mono">' + esc(s.studentId) + '</td><td>' + esc(s.displayName) + (s.name ? ' <span class="muted" style="font-size:12px">' + esc(s.name) + '</span>' : '') + (s.exhibitConsent === false ? ' <span class="badge warn">사진 비공개</span>' : '') + (s.test ? ' <span class="badge no">교사 테스트 · 집계·결과물 제외</span>' : '') + '</td>';
         PROG.days.forEach(function (d) {
           var c = o.cells[s.studentId] && o.cells[s.studentId][d.day];
           if (c) cnt++;
@@ -338,7 +338,7 @@
         '<div class="row" style="margin-bottom:12px"><button class="btn ghost small" id="showPin">PIN 보기</button><button class="btn ghost small" id="slips">접속 안내(QR) 인쇄</button></div>' +
         '<div class="table-wrap"><table><thead><tr><th>학번</th><th>표시 이름(결과물·공유)</th><th>실명(선택)</th><th>PIN</th><th>사진 전시 동의</th><th>사용</th><th>선생님의 한마디 (성장 기록지)</th><th></th></tr></thead><tbody>' +
         r.students.map(function (s) {
-          return '<tr data-sid="' + esc(s.studentId) + '"><td class="mono">' + esc(s.studentId) + '</td>' +
+          return '<tr data-sid="' + esc(s.studentId) + '"><td class="mono">' + esc(s.studentId) + ((PROG.testStudentIds || []).indexOf(s.studentId) >= 0 ? '<br><span class="badge no">교사 테스트</span>' : '') + '</td>' +
             '<td><input class="input" data-f="displayName" value="' + esc(s.displayName) + '" style="min-width:130px"></td>' +
             '<td><input class="input" data-f="name" value="' + esc(s.name) + '" style="min-width:90px"></td>' +
             '<td style="min-width:170px">' + pinCell(s) + (s.pin ? ' <button class="btn ghost small" data-resetpin>초기화</button>' : '') + '</td>' +

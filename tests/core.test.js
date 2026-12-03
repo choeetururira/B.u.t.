@@ -150,7 +150,7 @@ test('가상 데이터 삭제(purge): 제출물·사진 파일 삭제, 확인 �
   assert.equal(r.deletedPhotos, 1);
   assert.equal(env.storage.table('Submissions').all().length, 0);
   assert.throws(() => env.storage.files.read(ph.originalFileId));
-  assert.equal(env.storage.table('Students').all().length, 20, '학생 명단은 유지');
+  assert.equal(env.storage.table('Students').all().filter((s) => s.studentId !== '8888').length, 20, '학생 명단은 유지');
 });
 
 test('알 수 없는 action과 내부 오류는 안전한 메시지로 반환', () => {
@@ -224,7 +224,7 @@ test('학번 등록 → 첫 로그인 PIN 직접 설정 → 초기화 → 삭제
   assert.equal(env.ok('studentLogin', { studentId: '20301', pin: '5831' }).needPin, true);
   // 삭제: 제출 기록 없으면 가능
   env.ok('adminDeleteStudent', { token: admin, studentId: '20303' });
-  assert.equal(env.storage.table('Students').all().length, 2);
+  assert.equal(env.storage.table('Students').all().filter((s) => s.studentId !== '8888').length, 2);
 });
 
 test('모두의 기록: 공유 범위·보류·사진 비동의·학번 비노출', () => {
@@ -296,4 +296,28 @@ test('PIN을 잊어 5번 틀려 잠긴 학생도 교사가 초기화하면 바�
   env.ok('adminUpsertStudent', { token: admin, student: { studentId: '04', pin: '' } });
   assert.equal(env.ok('studentLogin', { studentId: '04', pin: '' }).needPin, true);
   assert.ok(env.ok('studentSetPin', { studentId: '04', pin: '2468', pinConfirm: '2468' }).token);
+});
+
+test('교사 테스트 계정 8888: 자동 생성, 결과물·모두의 기록·집계 제외', () => {
+  const env = makeService();
+  const admin = env.ok('adminLogin', { password: 'admin-pass-1234' }).token;
+  const t = env.storage.table('Students').all().find((s) => s.studentId === '8888');
+  assert.ok(t && t.active && !t.pin, '관리자 로그인 때 자동 생성, PIN은 교사가 첫 로그인 때 설정');
+  const tok = env.ok('studentSetPin', { studentId: '8888', pin: '8888', pinConfirm: '8888' }).token;
+  const ph = upload(env.ok, tok, 1);
+  env.ok('submit', { token: tok, day: 1, ...sampleSubmission({ oneLine: '교사 테스트 한 줄' }), photos: [{ photoId: ph }] });
+  const st1 = login(env, '01');
+  env.ok('submit', { token: st1, day: 1, ...sampleSubmission(), photos: [{ photoId: upload(env.ok, st1, 1) }] });
+  const ov = env.ok('adminOverview', { token: admin });
+  assert.equal(ov.perDay[0].submitted, 1, '집계에서 제외');
+  assert.equal(ov.totalStudents, 20);
+  assert.ok(ov.cells['8888'][1], '현황표에는 보임');
+  const ds = env.ok('adminDataset', { token: admin });
+  assert.ok(!ds.entries.some((e) => e.oneLine === '교사 테스트 한 줄'), '결과물 제외');
+  assert.ok(!ds.students.some((s) => s.studentId === '8888'));
+  assert.equal(env.ok('galleryList', { token: st1 }).entries.length, 1, '학생에게는 안 보임');
+  assert.equal(env.ok('galleryList', { token: tok }).entries.length, 2, '교사 테스트 본인에게는 보임');
+  // 다시 로그인해도 중복 생성 안 됨
+  env.ok('adminLogin', { password: 'admin-pass-1234' });
+  assert.equal(env.storage.table('Students').all().filter((s) => s.studentId === '8888').length, 1);
 });
