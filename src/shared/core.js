@@ -180,6 +180,7 @@ var BUT_Core = (function () {
       S.cache.put('fail:' + key, String(n), R.loginLockMinutes * 60);
     }
     function rateClear(key) { S.cache.put('fail:' + key, '0', 1); }
+    function isLocked(key) { return Number(S.cache.get('fail:' + key) || 0) >= R.loginMaxFails; }
 
     function hashPassword(pw, salt) { return salt + '$' + C.sha256Hex(salt + '|' + pw); }
     function setAdminPassword(pw) {
@@ -254,7 +255,7 @@ var BUT_Core = (function () {
       rateCheck('s:' + id);
       var st = findStudent(id);
       if (!st || !st.active) {
-        rateFail('s:' + id);
+        // 등록되지 않은 학번은 잠금 횟수에 넣지 않음 (오타·등록 전 시도로 잠기지 않도록)
         log('s:' + id, 'login-fail', 'unknown');
         fail('AUTH', '등록되지 않은 학번입니다. 학번을 다시 확인하거나 선생님께 문의하세요.');
       }
@@ -285,7 +286,7 @@ var BUT_Core = (function () {
       if (pin !== clean(p.pinConfirm)) fail('VALIDATION', '두 PIN이 서로 다릅니다. 다시 입력해 주세요.');
       return S.lock(function () {
         var st = findStudent(id);
-        if (!st || !st.active) { rateFail('s:' + id); fail('AUTH', '등록되지 않은 학번입니다. 선생님께 문의하세요.'); }
+        if (!st || !st.active) fail('AUTH', '등록되지 않은 학번입니다. 선생님께 문의하세요.');
         if (st.pin) fail('AUTH', '이미 PIN이 설정된 학번입니다. PIN을 잊었으면 선생님께 초기화를 요청하세요.');
         T('Students').update('studentId', id, { pin: pin });
         st.pin = pin;
@@ -592,7 +593,20 @@ var BUT_Core = (function () {
 
     function adminStudents(p) {
       requireAdmin(p.token);
-      return { students: T('Students').all() };
+      return {
+        students: T('Students').all().map(function (s) { s.locked = isLocked('s:' + s.studentId); return s; }),
+        lockMinutes: R.loginLockMinutes
+      };
+    }
+
+    // PIN은 그대로 두고 로그인 잠금만 풀기
+    function adminUnlockStudent(p) {
+      requireAdmin(p.token);
+      var id = clean(p.studentId);
+      if (!findStudent(id)) fail('NOTFOUND', '학생을 찾을 수 없습니다.');
+      rateClear('s:' + id);
+      log('admin', 'unlock', id);
+      return { unlocked: id };
     }
 
     function adminUpsertStudent(p) {
@@ -839,7 +853,7 @@ var BUT_Core = (function () {
     var ACTIONS = {
       studentLogin: studentLogin, studentSetPin: studentSetPin, myStatus: myStatus,
       galleryList: galleryList, galleryPhotos: galleryPhotos,
-      adminBulkStudents: adminBulkStudents, adminDeleteStudent: adminDeleteStudent, uploadPhoto: uploadPhoto, submit: submit,
+      adminBulkStudents: adminBulkStudents, adminDeleteStudent: adminDeleteStudent, adminUnlockStudent: adminUnlockStudent, uploadPhoto: uploadPhoto, submit: submit,
       mySubmission: mySubmission, myPhoto: myPhoto,
       adminLogin: adminLogin, adminChangePassword: adminChangePassword, adminOverview: adminOverview, adminSubmissions: adminSubmissions,
       adminHistory: adminHistory, adminUpdateSubmission: adminUpdateSubmission, adminUpdatePhoto: adminUpdatePhoto,

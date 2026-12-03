@@ -2611,7 +2611,7 @@ var BUT_Program = (function () {
       studentIdPattern: '^[0-9A-Za-z-]{1,12}$',
       pinPattern: '^[0-9]{4,6}$',
       loginMaxFails: 5,
-      loginLockMinutes: 60, // 5회 실패 시 60분 잠금 (4자리 PIN 무차별 대입 방지)
+      loginLockMinutes: 10, // 같은 학번 PIN 5회 틀리면 10분 잠금 (교사가 [잠금 해제]로 바로 풀 수 있음)
       studentTokenHours: 24 * 7,
       adminTokenHours: 8
     },
@@ -4268,6 +4268,11 @@ var BUT_API = (function () {
         '<label class="field"><span class="field-label">학번 목록 붙여넣기 <span class="hint">한 줄에 한 명 · <code>학번</code> 또는 <code>학번, 이름</code> 또는 <code>학번, 이름, 표시 이름</code> (엑셀에서 열을 복사해 붙여 넣어도 됩니다)</span></span>' +
         '<textarea class="textarea" id="bulk" style="min-height:120px;font-family:ui-monospace,Menlo,monospace" placeholder="20301, 김벗\n20302, 이도쿄\n20315"></textarea></label>' +
         '<div class="row"><button class="btn" id="bulkGo">학번 등록</button><span class="muted" id="bulkMsg" style="font-size:13px"></span></div></section>';
+      var lockedN = r.students.filter(function (s) { return s.locked; }).length;
+      if (lockedN) h += '<section class="card panel" style="border-color:var(--accent);background:var(--accent-soft)"><b>로그인이 잠긴 학생 ' + lockedN + '명</b> <span class="muted" style="font-size:14px">— PIN을 5번 틀려 ' + r.lockMinutes + '분 동안 잠겼습니다. <b>잠금 해제</b>를 누르면 바로 풀립니다. (PIN을 잊었으면 아래 표에서 <b>초기화</b>)</span>' +
+        '<div class="row" style="margin-top:10px">' + r.students.filter(function (s) { return s.locked; }).map(function (s) {
+          return '<span class="row" style="gap:6px;background:#fff;border-radius:999px;padding:4px 6px 4px 12px"><b class="mono">' + esc(s.studentId) + '</b> ' + esc(s.displayName) + ' <button class="btn small accent" data-unlock-top="' + esc(s.studentId) + '">잠금 해제</button></span>';
+        }).join('') + '</div></section>';
       h += '<section class="card panel"><h2>학생 관리 <span class="muted" style="font-size:13px;font-weight:400">' + r.students.length + '명 · 실명은 관리자 화면에서만 보이고 결과물·모두의 기록에는 ‘표시 이름’이 쓰입니다.</span></h2>' +
         '<div class="row" style="margin-bottom:12px"><button class="btn ghost small" id="showPin">PIN 보기</button><button class="btn ghost small" id="slips">접속 안내(QR) 인쇄</button></div>' +
         '<div class="table-wrap"><table><thead><tr><th>학번</th><th>표시 이름(결과물·공유)</th><th>실명(선택)</th><th>PIN</th><th>사진 전시 동의</th><th>사용</th><th>선생님의 한마디 (성장 기록지)</th><th></th></tr></thead><tbody>' +
@@ -4275,13 +4280,20 @@ var BUT_API = (function () {
           return '<tr data-sid="' + esc(s.studentId) + '"><td class="mono">' + esc(s.studentId) + ((PROG.testStudentIds || []).indexOf(s.studentId) >= 0 ? '<br><span class="badge no">교사 테스트</span>' : '') + '</td>' +
             '<td><input class="input" data-f="displayName" value="' + esc(s.displayName) + '" style="min-width:130px"></td>' +
             '<td><input class="input" data-f="name" value="' + esc(s.name) + '" style="min-width:90px"></td>' +
-            '<td style="min-width:170px">' + pinCell(s) + (s.pin ? ' <button class="btn ghost small" data-resetpin>초기화</button>' : '') + '</td>' +
+            '<td style="min-width:190px">' + pinCell(s) + (s.pin ? ' <button class="btn ghost small" data-resetpin>초기화</button>' : '') +
+            (s.locked ? '<div style="margin-top:6px"><span class="badge accent">로그인 잠김</span> <button class="btn small accent" data-unlock>잠금 해제</button></div>' : '') + '</td>' +
             '<td><input type="checkbox" data-f="exhibitConsent"' + (s.exhibitConsent ? ' checked' : '') + '></td>' +
             '<td><input type="checkbox" data-f="active"' + (s.active ? ' checked' : '') + '></td>' +
             '<td><textarea class="textarea" data-f="teacherComment" style="min-height:44px;min-width:240px">' + esc(s.teacherComment) + '</textarea></td>' +
             '<td style="white-space:nowrap"><button class="btn small" data-save>저장</button> <button class="btn ghost small" data-del title="제출 기록이 없는 학생만 삭제">삭제</button></td></tr>';
         }).join('') + '</tbody></table></div></section>';
       $view.innerHTML = h;
+      document.querySelectorAll('[data-unlock-top]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var sid = b.dataset.unlockTop;
+          api('adminUnlockStudent', { studentId: sid }).then(function () { toast(sid + ' 잠금을 풀었습니다. PIN은 그대로입니다.'); viewStudents(); }).catch(fail);
+        });
+      });
       document.getElementById('bulkGo').addEventListener('click', function () {
         var text = document.getElementById('bulk').value;
         if (!text.trim()) { toast('학번을 붙여 넣어 주세요.'); return; }
@@ -4305,6 +4317,10 @@ var BUT_API = (function () {
           var st = { studentId: sid };
           tr.querySelectorAll('[data-f]').forEach(function (el) { st[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; });
           api('adminUpsertStudent', { student: st }).then(function () { toast(sid + ' 저장됨'); }).catch(fail);
+        });
+        var ul = tr.querySelector('[data-unlock]');
+        if (ul) ul.addEventListener('click', function () {
+          api('adminUnlockStudent', { studentId: sid }).then(function () { toast(sid + ' 잠금을 풀었습니다. PIN은 그대로입니다.'); viewStudents(); }).catch(fail);
         });
         var rp = tr.querySelector('[data-resetpin]');
         if (rp) rp.addEventListener('click', function () {

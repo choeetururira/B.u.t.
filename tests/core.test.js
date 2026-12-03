@@ -321,3 +321,26 @@ test('교사 테스트 계정 8888: 자동 생성, 결과물·모두의 기록·
   env.ok('adminLogin', { password: 'admin-pass-1234' });
   assert.equal(env.storage.table('Students').all().filter((s) => s.studentId === '8888').length, 1);
 });
+
+test('로그인 잠금: 등록 안 된 학번은 잠그지 않음, 교사 잠금 해제(PIN 유지), 10분', () => {
+  const P = require('../src/shared/program.js');
+  assert.equal(P.program.rules.loginLockMinutes, 10);
+  const env = makeService();
+  const admin = env.ok('adminLogin', { password: 'admin-pass-1234' }).token;
+  // 등록 전 학번으로 여러 번 시도해도 잠기지 않음 → 등록 후 바로 로그인 가능
+  for (let i = 0; i < 8; i++) assert.equal(env.call('studentLogin', { studentId: '30101', pin: '' }).error.code, 'AUTH');
+  env.ok('adminBulkStudents', { token: admin, text: '30101' });
+  assert.equal(env.ok('studentLogin', { studentId: '30101', pin: '' }).needPin, true);
+  // PIN 5번 틀림 → 잠김 → 교사 화면에 표시 → 잠금 해제 → 원래 PIN으로 로그인
+  const st = env.students[4];
+  const wrong = st.pin === '0000' ? '1111' : '0000';
+  for (let i = 0; i < 5; i++) env.call('studentLogin', { studentId: st.studentId, pin: wrong });
+  assert.equal(env.call('studentLogin', { studentId: st.studentId, pin: st.pin }).error.code, 'LOCKED');
+  assert.match(env.call('studentLogin', { studentId: st.studentId, pin: st.pin }).error.message, /10분/);
+  assert.equal(env.ok('adminStudents', { token: admin }).students.find((s) => s.studentId === st.studentId).locked, true);
+  env.ok('adminUnlockStudent', { token: admin, studentId: st.studentId });
+  assert.equal(env.ok('adminStudents', { token: admin }).students.find((s) => s.studentId === st.studentId).locked, false);
+  assert.ok(env.ok('studentLogin', { studentId: st.studentId, pin: st.pin }).token, 'PIN은 그대로');
+  const tok = env.ok('studentLogin', { studentId: st.studentId, pin: st.pin }).token;
+  assert.equal(env.call('adminUnlockStudent', { token: tok, studentId: st.studentId }).error.code, 'AUTH');
+});

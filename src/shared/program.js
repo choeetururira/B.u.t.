@@ -34,7 +34,7 @@ var BUT_Program = (function () {
       studentIdPattern: '^[0-9A-Za-z-]{1,12}$',
       pinPattern: '^[0-9]{4,6}$',
       loginMaxFails: 5,
-      loginLockMinutes: 60, // 5회 실패 시 60분 잠금 (4자리 PIN 무차별 대입 방지)
+      loginLockMinutes: 10, // 같은 학번 PIN 5회 틀리면 10분 잠금 (교사가 [잠금 해제]로 바로 풀 수 있음)
       studentTokenHours: 24 * 7,
       adminTokenHours: 8
     },
