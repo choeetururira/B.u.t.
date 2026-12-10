@@ -3526,7 +3526,10 @@ var BUT_Layout = (function () {
       '네 번의 하루가 모여 우리는 조금 더 넓은 세상을 품게 되었습니다. 함께 기록해 준 모든 벗에게 고마움을 전합니다.',
       { pt: 9, min: 7.5, font: 'body', color: D.ink, lh: 1.7 });
     pg.text(m, 86, W - m * 2, 5, '함께한 벗들', { pt: 8, bold: true, color: D.accent, ls: 1 });
-    var names = ds.students.map(function (st) { return st.displayName; });
+    // 명단(학번·이름)이 있으면 실제 학번과 이름, 없으면 표시 이름
+    var names = ds.roster && ds.roster.length
+      ? ds.roster.map(function (r) { return r.studentId + (r.name ? ' ' + r.name : ''); })
+      : ds.students.map(function (st) { return st.displayName; });
     var nc = 3, nw = (W - m * 2) / nc;
     names.forEach(function (nm, i) { pg.text(m + (i % nc) * nw, 93 + Math.floor(i / nc) * 6, nw - 2, 5, nm, { pt: 7.5, color: D.ink, maxLines: 1, min: 6 }); });
     pg.logo(W - m - 34, H - 72, 34);
@@ -4345,6 +4348,7 @@ var BUT_API = (function () {
       var h = '<section class="card panel"><h2>결과물 자동 생성</h2>' +
         '<p class="muted" style="margin:-4px 0 14px;font-size:14px">미리보기 → <b>PDF 인쇄</b>(브라우저 인쇄 창에서 ‘PDF로 저장’, 여백 없음·배경 그래픽 켜기) / <b>PPTX</b>(PowerPoint·Keynote·Google Slides·Canva에서 편집) / <b>HTML</b>(웹 편집용 원본)</p>' +
         '<div class="row" style="margin-bottom:14px"><label class="row" style="gap:6px"><input type="checkbox" id="approvedOnly"> 승인된 기록만 사용</label>' +
+        '<label class="row" style="gap:6px"><input type="checkbox" id="withRoster" checked> 팜플렛 ‘함께한 벗들’에 학번·이름 표시</label>' +
         '<label class="row" style="gap:6px">성장 기록지 대상 <select class="select" id="growthWho" style="width:auto"><option value="">전체 학생</option></select></label>' +
         '<label class="row" style="gap:6px;flex:1;min-width:280px">학생용 주소(QR) <input class="input" id="appUrl" value="' + esc(st.appUrl || '') + '"></label></div>' +
         '<div class="outputs">' + L.OUTPUTS.concat(EXTRA).map(function (o) {
@@ -4373,7 +4377,8 @@ var BUT_API = (function () {
   }
 
   function dataset() {
-    return api('adminDataset', { approvedOnly: document.getElementById('approvedOnly') && document.getElementById('approvedOnly').checked });
+    var chk = function (id) { var el = document.getElementById(id); return !!(el && el.checked); };
+    return api('adminDataset', { approvedOnly: chk('approvedOnly'), withRoster: chk('withRoster') });
   }
 
   function buildDoc(key) {

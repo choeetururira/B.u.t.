@@ -52,6 +52,8 @@ test('학생: 로그인 → 제출 → 중복 방지 → 수정 제출 → 임�
   await page.click('#loginBtn');
   await page.waitForSelector('.tab[aria-selected="true"]');
   assert.match(await page.textContent('.me strong'), /STUDENT 05/);
+  // 실행 날짜와 관계없이 DAY 01에 제출 (12/7~10에는 그날의 DAY가 자동 선택됨)
+  await page.click('.tab[data-day="1"]');
 
   // 빈 제출 → 항목별 오류
   await page.click('#submitBtn');

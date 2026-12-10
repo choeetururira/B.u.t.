@@ -411,6 +411,7 @@
       var h = '<section class="card panel"><h2>결과물 자동 생성</h2>' +
         '<p class="muted" style="margin:-4px 0 14px;font-size:14px">미리보기 → <b>PDF 인쇄</b>(브라우저 인쇄 창에서 ‘PDF로 저장’, 여백 없음·배경 그래픽 켜기) / <b>PPTX</b>(PowerPoint·Keynote·Google Slides·Canva에서 편집) / <b>HTML</b>(웹 편집용 원본)</p>' +
         '<div class="row" style="margin-bottom:14px"><label class="row" style="gap:6px"><input type="checkbox" id="approvedOnly"> 승인된 기록만 사용</label>' +
+        '<label class="row" style="gap:6px"><input type="checkbox" id="withRoster" checked> 팜플렛 ‘함께한 벗들’에 학번·이름 표시</label>' +
         '<label class="row" style="gap:6px">성장 기록지 대상 <select class="select" id="growthWho" style="width:auto"><option value="">전체 학생</option></select></label>' +
         '<label class="row" style="gap:6px;flex:1;min-width:280px">학생용 주소(QR) <input class="input" id="appUrl" value="' + esc(st.appUrl || '') + '"></label></div>' +
         '<div class="outputs">' + L.OUTPUTS.concat(EXTRA).map(function (o) {
@@ -439,7 +440,8 @@
   }
 
   function dataset() {
-    return api('adminDataset', { approvedOnly: document.getElementById('approvedOnly') && document.getElementById('approvedOnly').checked });
+    var chk = function (id) { var el = document.getElementById(id); return !!(el && el.checked); };
+    return api('adminDataset', { approvedOnly: chk('approvedOnly'), withRoster: chk('withRoster') });
   }
 
   function buildDoc(key) {

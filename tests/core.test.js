@@ -344,3 +344,19 @@ test('로그인 잠금: 등록 안 된 학번은 잠그지 않음, 교사 잠금
   const tok = env.ok('studentLogin', { studentId: st.studentId, pin: st.pin }).token;
   assert.equal(env.call('adminUnlockStudent', { token: tok, studentId: st.studentId }).error.code, 'AUTH');
 });
+
+test('팜플렛 함께한 벗들: 명단을 켜면 학번·이름, 끄면 표시 이름 (테스트 계정 제외)', () => {
+  const Layout = require('../src/shared/layout.js');
+  const env = makeService({ students: 0 });
+  const admin = env.ok('adminLogin', { password: 'admin-pass-1234' }).token;
+  env.ok('adminBulkStudents', { token: admin, text: '10325, 김벗, 학생1\n10301, 이도쿄, 학생2\n10340' });
+  const texts = (ds) => Layout.pamphlet(ds, 'A5').pages[14].els.filter((e) => e.t === 'text').map((e) => e.text).join('|');
+  const on = env.ok('adminDataset', { token: admin, withRoster: true });
+  assert.deepEqual(on.roster.map((r) => r.studentId), ['10301', '10325', '10340'], '학번 순, 8888 제외');
+  const t1 = texts(on);
+  assert.ok(t1.includes('10301 이도쿄') && t1.includes('10325 김벗') && t1.includes('10340'));
+  assert.ok(!t1.includes('학생1'));
+  const off = env.ok('adminDataset', { token: admin });
+  assert.equal(off.roster, undefined, '켜지 않으면 실명 명단은 내려가지 않음');
+  assert.ok(texts(off).includes('학생1') && !texts(off).includes('김벗'));
+});

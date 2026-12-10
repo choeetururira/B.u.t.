@@ -25,11 +25,11 @@ async function fetchPhotos(url, token, ids, log) {
   return map;
 }
 
-async function generate({ url, adminPassword, out, only, approved, log = console.log, pdf = true, png = true }) {
+async function generate({ url, adminPassword, out, only, approved, roster, log = console.log, pdf = true, png = true }) {
   out = out || path.join(ROOT, 'output');
   fs.mkdirSync(path.join(out, 'photos'), { recursive: true });
   const { token } = await call(url, 'adminLogin', { password: adminPassword });
-  const ds = await call(url, 'adminDataset', { token, approvedOnly: !!approved });
+  const ds = await call(url, 'adminDataset', { token, approvedOnly: !!approved, withRoster: roster !== false });
   const settings = await call(url, 'adminSettings', { token });
   const { students } = await call(url, 'adminStudents', { token });
   log(`데이터: 학생 ${ds.students.length}명, 제출 ${ds.entries.length}건`);
@@ -103,7 +103,7 @@ if (require.main === module) {
   }
   generate({
     url: a.url, adminPassword: a['admin-password'], out: a.out && path.resolve(a.out),
-    only: a.only ? String(a.only).split(',') : null, approved: !!a.approved, png: !a['no-png']
+    only: a.only ? String(a.only).split(',') : null, approved: !!a.approved, roster: !a['no-roster'], png: !a['no-png']
   }).then((r) => console.log(`완료: ${r.results.length}종 → ${r.out}`)).catch((e) => { console.error('실패:', e.stack || e.message); process.exit(1); });
 }
 

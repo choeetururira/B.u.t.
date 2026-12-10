@@ -651,7 +651,10 @@ var BUT_Layout = (function () {
       '네 번의 하루가 모여 우리는 조금 더 넓은 세상을 품게 되었습니다. 함께 기록해 준 모든 벗에게 고마움을 전합니다.',
       { pt: 9, min: 7.5, font: 'body', color: D.ink, lh: 1.7 });
     pg.text(m, 86, W - m * 2, 5, '함께한 벗들', { pt: 8, bold: true, color: D.accent, ls: 1 });
-    var names = ds.students.map(function (st) { return st.displayName; });
+    // 명단(학번·이름)이 있으면 실제 학번과 이름, 없으면 표시 이름
+    var names = ds.roster && ds.roster.length
+      ? ds.roster.map(function (r) { return r.studentId + (r.name ? ' ' + r.name : ''); })
+      : ds.students.map(function (st) { return st.displayName; });
     var nc = 3, nw = (W - m * 2) / nc;
     names.forEach(function (nm, i) { pg.text(m + (i % nc) * nw, 93 + Math.floor(i / nc) * 6, nw - 2, 5, nm, { pt: 7.5, color: D.ink, maxLines: 1, min: 6 }); });
     pg.logo(W - m - 34, H - 72, 34);

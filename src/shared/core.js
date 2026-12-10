@@ -781,7 +781,7 @@ var BUT_Core = (function () {
     }
 
     // 결과물 레이아웃이 사용하는 데이터 묶음 (실명 제외)
-    function buildDataset(approvedOnly) {
+    function buildDataset(approvedOnly, withRoster) {
       var pmap = photosById();
       var students = T('Students').all().filter(function (s) { return s.active && !isTest(s.studentId); });
       var smap = {};
@@ -821,7 +821,14 @@ var BUT_Core = (function () {
     }
     function adminDataset(p) {
       requireAdmin(p.token);
-      return buildDataset(!!p.approvedOnly);
+      var ds = buildDataset(!!p.approvedOnly);
+      // 팜플렛 '함께한 벗들' 쪽에만 쓰는 학번·실명 명단 (관리자가 켰을 때만)
+      if (p.withRoster) {
+        ds.roster = T('Students').all().filter(function (s) { return s.active && !isTest(s.studentId); })
+          .map(function (s) { return { studentId: s.studentId, name: s.name || '' }; })
+          .sort(function (a, b) { return a.studentId < b.studentId ? -1 : a.studentId > b.studentId ? 1 : 0; });
+      }
+      return ds;
     }
 
     function adminSaveOutput(p) {
