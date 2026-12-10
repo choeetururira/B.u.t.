@@ -360,3 +360,33 @@ test('팜플렛 함께한 벗들: 명단을 켜면 학번·이름, 끄면 표시
   assert.equal(off.roster, undefined, '켜지 않으면 실명 명단은 내려가지 않음');
   assert.ok(texts(off).includes('학생1') && !texts(off).includes('김벗'));
 });
+
+test('팜플렛 표지: DAY별 대표(메인) 사진과 다른 사진, 교사가 고른 표지 사진 우선', () => {
+  const Layout = require('../src/shared/layout.js');
+  const env = makeService();
+  const admin = env.ok('adminLogin', { password: 'admin-pass-1234' }).token;
+  const ids = {};
+  for (const id of ['01', '02', '03']) {
+    const t = login(env, id);
+    for (const d of [1, 2, 3, 4]) {
+      const ph = upload(env.ok, t, d);
+      ids[id + d] = ph;
+      env.ok('submit', { token: t, day: d, ...sampleSubmission(), photos: [{ photoId: ph }] });
+    }
+  }
+  env.ok('adminSettings', { token: admin, set: { heroes: { 1: ids['011'], 2: ids['012'], 3: ids['013'], 4: ids['014'] } } });
+  const imgs = (ds) => {
+    const doc = Layout.pamphlet(ds, 'A5');
+    const cover = doc.pages[0].els.filter((e) => e.t === 'img' && e.src.indexOf('asset:') !== 0).map((e) => e.src);
+    const openers = [3, 5, 7, 9].map((i) => doc.pages[i].els.find((e) => e.t === 'img' && e.src.indexOf('asset:') !== 0).src);
+    return { cover, openers };
+  };
+  let r = imgs(env.ok('adminDataset', { token: admin }));
+  assert.equal(r.cover.length, 4);
+  assert.deepEqual(r.openers, [ids['011'], ids['012'], ids['013'], ids['014']], 'DAY 여는 면은 메인 사진');
+  r.cover.forEach((id, i) => assert.notEqual(id, r.openers[i], 'DAY ' + (i + 1) + ' 표지 사진은 메인과 다름'));
+  // 교사가 표지 사진 지정
+  env.ok('adminSettings', { token: admin, set: { covers: { 1: ids['031'] } } });
+  r = imgs(env.ok('adminDataset', { token: admin }));
+  assert.equal(r.cover[0], ids['031']);
+});

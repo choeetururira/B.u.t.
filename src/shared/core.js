@@ -773,11 +773,12 @@ var BUT_Core = (function () {
         if ('locks' in p.set) setSetting('locks', p.set.locks || {});
         if ('openMode' in p.set) setSetting('openMode', p.set.openMode === 'byDate' ? 'byDate' : 'all');
         if ('heroes' in p.set) setSetting('heroes', p.set.heroes || {});
+        if ('covers' in p.set) setSetting('covers', p.set.covers || {});
         if ('program' in p.set) setSetting('program', P.sanitizeOverrides(p.set.program));
         if ('shareMode' in p.set) setSetting('shareMode', ['off', 'approved', 'all'].indexOf(p.set.shareMode) >= 0 ? p.set.shareMode : 'all');
         log('admin', 'settings', Object.keys(p.set));
       }
-      return { locks: locks(), openMode: openMode(), heroes: getSetting('heroes', {}) || {}, program: programOv(), shareMode: shareMode(), appUrl: S.appUrl ? S.appUrl() : '' };
+      return { locks: locks(), openMode: openMode(), heroes: getSetting('heroes', {}) || {}, covers: getSetting('covers', {}) || {}, program: programOv(), shareMode: shareMode(), appUrl: S.appUrl ? S.appUrl() : '' };
     }
 
     // 결과물 레이아웃이 사용하는 데이터 묶음 (실명 제외)
@@ -816,6 +817,7 @@ var BUT_Core = (function () {
         }).sort(function (a, b) { return a.studentId < b.studentId ? -1 : 1; }),
         entries: entries,
         heroes: getSetting('heroes', {}) || {},
+        covers: getSetting('covers', {}) || {},
         program: programOv()
       };
     }

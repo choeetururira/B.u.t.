@@ -186,6 +186,7 @@
         '<button data-feat="' + p.photoId + '" class="' + (s.featuredPhotoId === p.photoId ? 'on' : '') + '" title="포스터 카드에 쓸 사진">★ 카드</button>' +
         '<button data-exh="' + p.photoId + '" class="' + (p.exhibit ? 'on' : '') + '" title="팜플렛·주제 포스터 우선 사용">전시</button>' +
         '<button data-hero="' + p.photoId + '" data-day="' + s.day + '" class="' + (heroes[s.day] === p.photoId ? 'on' : '') + '" title="날짜별 포스터 대표 사진">메인</button>' +
+        '<button data-cover="' + p.photoId + '" data-day="' + s.day + '" class="' + (((A.settings && A.settings.covers) || {})[s.day] === p.photoId ? 'on' : '') + '" title="팜플렛 표지에 쓸 이 날의 사진">표지</button>' +
         '<button data-orig="' + p.photoId + '" title="원본 보기">원본</button></div></div>';
     }).join('') + '<div class="muted" style="font-size:12px">원본 ' + s.photos.map(function (p) { return Math.round((p.bytes || 0) / 1024) + 'KB'; }).join(' · ') + '</div></div>';
 
@@ -295,6 +296,17 @@
           A.settings = r;
           document.querySelectorAll('[data-hero]').forEach(function (x) { x.classList.toggle('on', r.heroes[x.dataset.day] === x.dataset.hero); });
           toast(heroes[s.day] ? 'DAY ' + pad2(s.day) + ' 포스터 대표 사진으로 지정했습니다.' : '대표 사진 지정을 해제했습니다.');
+        }).catch(fail);
+      });
+    });
+    root.querySelectorAll('[data-cover]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var covers = Object.assign({}, A.settings.covers || {});
+        covers[s.day] = b.classList.contains('on') ? '' : b.dataset.cover;
+        api('adminSettings', { set: { covers: covers } }).then(function (r) {
+          A.settings = r;
+          document.querySelectorAll('[data-cover]').forEach(function (x) { x.classList.toggle('on', (r.covers || {})[x.dataset.day] === x.dataset.cover); });
+          toast(covers[s.day] ? 'DAY ' + pad2(s.day) + ' 팜플렛 표지 사진으로 지정했습니다.' : '표지 사진 지정을 해제했습니다. (자동으로 골라집니다)');
         }).catch(fail);
       });
     });

@@ -193,6 +193,34 @@ var BUT_Layout = (function () {
     for (var k = 0; k < list.length; k++) if (featured(list[k])) return { photo: featured(list[k]), entry: list[k] };
     return null;
   }
+  // 팜플렛 표지용 사진: 교사가 고른 표지 사진 → 없으면 그 DAY의 대표(메인) 사진이 아닌 베스트 샷
+  function coverPick(ds, day, used) {
+    var idx = photoIndex(ds);
+    var hero = dayHero(ds, day);
+    var heroId = hero && hero.photo.id;
+    var c = ds.covers && ds.covers[day];
+    if (c && idx[c] && idx[c].entry.day === day && !used[c]) return idx[c].photo;
+    var cands = [];
+    byDay(ds, day).forEach(function (e) {
+      e.photos.forEach(function (p) {
+        if (p.id === heroId || used[p.id]) return;
+        var score = (p.exhibit ? 8 : 0) + (e.reviewStatus === 'approved' ? 4 : 0) + (p.id === (featured(e) || {}).id ? 2 : 0) + ((p.w || 4) >= (p.h || 3) ? 1 : 0);
+        cands.push({ p: p, score: score, at: e.submittedAt || '' });
+      });
+    });
+    cands.sort(function (a, b) { return b.score - a.score || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0); });
+    if (cands.length) return cands[0].p;
+    return hero ? hero.photo : null; // 사진이 한 장뿐인 날은 대표 사진 사용
+  }
+  function coverPicks(ds) {
+    var used = {};
+    return program.days.map(function (d) {
+      var p = coverPick(ds, d.day, used);
+      if (p) used[p.id] = 1;
+      return p;
+    });
+  }
+
   function sentences(text) {
     return String(text || '').replace(/\s+/g, ' ').split(/(?<=[.!?。~])\s+/).map(function (s) { return s.trim(); }).filter(Boolean);
   }
@@ -495,10 +523,12 @@ var BUT_Layout = (function () {
     pg.text(m, 14, W - m * 2, 5, program.brand + '  ·  ' + program.brandFull.toUpperCase(), { pt: 7, color: D.inkSoft, ls: 1.2 });
     pg.text(m, 24, W - m * 2, 30, '벗과 함께\n도쿄를 기록하다', { pt: 27, bold: true, color: D.ink, lh: 1.25 });
     pg.text(m, 55, W - m * 2, 10, program.subtitle, { pt: 8.5, color: D.inkSoft, lh: 1.4 });
-    var heroes = program.days.map(function (d) { return dayHero(ds, d.day); });
-    pg.img(m, 70, W - m * 2, 76, heroes[0] && heroes[0].photo, { r: 3 });
+    var covers = coverPicks(ds);
+    pg.img(m, 70, W - m * 2, 76, covers[0], { r: 3 });
     var sw2 = (W - m * 2 - 6) / 3;
-    [1, 2, 3].forEach(function (i, k) { pg.img(m + k * (sw2 + 3), 149, sw2, 26, heroes[i] && heroes[i].photo, { r: 2 }); });
+    [1, 2, 3].forEach(function (i, k) { pg.img(m + k * (sw2 + 3), 149, sw2, 26, covers[i], { r: 2 }); });
+    var coverIds = {};
+    covers.forEach(function (p) { if (p) coverIds[p.id] = 1; });
     washi(pg, m + 8, 67, 30, 6, D.accent, -5);
     pg.logo(W - m - 34, 52, 34);
     pg.text(m, 182, W - m * 2, 5, program.period, { pt: 8, color: D.ink, bold: true });
@@ -575,7 +605,7 @@ var BUT_Layout = (function () {
       // (b) 목소리 면
       var p2 = new Page(doc, D.paper, s);
       p2.text(m, 14, W - m * 2, 5, P.dayLabel(d.day) + '  ·  VOICES', { pt: 7.5, bold: true, color: d.color, ls: 2 });
-      var picks = list.filter(function (e) { return featured(e) && (!hero || featured(e).id !== hero.photo.id); });
+      var picks = list.filter(function (e) { return featured(e) && (!hero || featured(e).id !== hero.photo.id) && !coverIds[featured(e).id]; });
       picks.sort(function (a, b) { return (b.photos.some(function (p) { return p.exhibit; }) ? 1 : 0) - (a.photos.some(function (p) { return p.exhibit; }) ? 1 : 0); });
       var gw = (W - m * 2 - 4) / 2;
       picks.slice(0, 4).forEach(function (e, i) {
