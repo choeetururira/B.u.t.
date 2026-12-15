@@ -353,7 +353,7 @@
         }).join('') + '</div></section>';
       h += '<section class="card panel"><h2>학생 관리 <span class="muted" style="font-size:13px;font-weight:400">' + r.students.length + '명 · 실명은 관리자 화면에서만 보이고 결과물·모두의 기록에는 ‘표시 이름’이 쓰입니다.</span></h2>' +
         '<div class="row" style="margin-bottom:12px"><button class="btn ghost small" id="showPin">PIN 보기</button><button class="btn ghost small" id="slips">접속 안내(QR) 인쇄</button></div>' +
-        '<div class="table-wrap"><table><thead><tr><th>학번</th><th>표시 이름(결과물·공유)</th><th>실명(선택)</th><th>PIN</th><th>사진 전시 동의</th><th>사용</th><th>선생님의 한마디 (성장 기록지)</th><th></th></tr></thead><tbody>' +
+        '<div class="table-wrap"><table><thead><tr><th>학번</th><th>표시 이름(결과물·공유)</th><th>실명(선택)</th><th>PIN</th><th>사진 전시 동의</th><th>사용</th><th></th></tr></thead><tbody>' +
         r.students.map(function (s) {
           return '<tr data-sid="' + esc(s.studentId) + '"><td class="mono">' + esc(s.studentId) + ((PROG.testStudentIds || []).indexOf(s.studentId) >= 0 ? '<br><span class="badge no">교사 테스트</span>' : '') + '</td>' +
             '<td><input class="input" data-f="displayName" value="' + esc(s.displayName) + '" style="min-width:130px"></td>' +
@@ -362,7 +362,6 @@
             (s.locked ? '<div style="margin-top:6px"><span class="badge accent">로그인 잠김</span> <button class="btn small accent" data-unlock>잠금 해제</button></div>' : '') + '</td>' +
             '<td><input type="checkbox" data-f="exhibitConsent"' + (s.exhibitConsent ? ' checked' : '') + '></td>' +
             '<td><input type="checkbox" data-f="active"' + (s.active ? ' checked' : '') + '></td>' +
-            '<td><textarea class="textarea" data-f="teacherComment" style="min-height:44px;min-width:240px">' + esc(s.teacherComment) + '</textarea></td>' +
             '<td style="white-space:nowrap"><button class="btn small" data-save>저장</button> <button class="btn ghost small" data-del title="제출 기록이 없는 학생만 삭제">삭제</button></td></tr>';
         }).join('') + '</tbody></table></div></section>';
       $view.innerHTML = h;

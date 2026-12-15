@@ -465,14 +465,9 @@ var BUT_Layout = (function () {
     var pg2 = new Page(doc, D.paper);
     frame(pg2, W, H, 7);
     topBar(pg2, W, m, 12, 10, st.displayName + '  ·  PERSONAL GROWTH RECORD');
-    growthSection(pg2, m, 24, W - m * 2, 97, 3, mine[3]);
-    growthSection(pg2, m, 126, W - m * 2, 97, 4, mine[4]);
-    var y = 229;
-    pg2.rect(m, y, W - m * 2, 46, { fill: D.card, stroke: D.line, sw: 0.25, r: 2.5 });
-    pg2.text(m + 5, y + 4, 80, 5, '선생님의 한마디', { pt: 9, bold: true, color: D.accent, ls: 1 });
-    if (st.teacherComment) pg2.text(m + 5, y + 11, W - m * 2 - 40, 32, st.teacherComment, { pt: 10.5, min: 8, font: 'body', color: D.ink, lh: 1.6 });
-    else for (var i = 0; i < 4; i++) pg2.line(m + 5, y + 18 + i * 7, W - m - 38, y + 18 + i * 7, { color: D.line, sw: 0.3, dash: true });
-    stamp(pg2, W - m - 30, y + 12, 24, '인솔', D.accent, -6);
+    // 2쪽은 두 DAY가 쪽 전체를 나눠 써서 소감문 자리가 더 넓음
+    growthSection(pg2, m, 24, W - m * 2, 124, 3, mine[3]);
+    growthSection(pg2, m, 154, W - m * 2, 124, 4, mine[4]);
     footer(pg2, W, H, 8, program.schoolName + '  ·  ' + program.brand, st.displayName, 7.5);
   }
 
